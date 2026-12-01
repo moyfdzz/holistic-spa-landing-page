@@ -12,9 +12,24 @@ interface Props {
   visits: Overview["visits"];
   /** Unique part of the ids, so two charts on a page do not share them. */
   id?: string;
+  /** Heading of the chart. */
+  title?: string;
+  /** What is counted, capitalized, for the summary and the table: `Visitantes`. */
+  what?: string;
+  /** The unit after a number in the readout, in plural: `visitantes`. */
+  unit?: string;
+  /** The sentence of the summary when every value is zero. */
+  none?: string;
 }
 
-const { visits, id = "visits" } = Astro.props;
+const {
+  visits,
+  id = "visits",
+  title = "Visitas en el tiempo",
+  what = "Visitantes",
+  unit = "visitantes",
+  none,
+} = Astro.props;
 const { buckets, values, previousBuckets, previousValues, granularity } =
   visits;
 const compared = previousValues !== null && previousBuckets !== null;
@@ -43,11 +58,12 @@ const drawings = [
 ] as const;
 
 const summary = describeSeries({
-  what: "Visitantes",
+  what,
   buckets,
   values,
   granularity,
   previousTotal: visits.previousTotal,
+  none,
 });
 const labels = buckets.map((bucket) => formatBucket(bucket, granularity));
 const previousLabels = (previousBuckets ?? []).map((bucket) =>
@@ -59,7 +75,7 @@ const hint = "Pasa el cursor o toca la gráfica para ver cada punto.";
 
 <section class="chart" aria-labelledby={`${id}-title`}>
   <h2 class="chart__title" id={`${id}-title`}>
-    Visitas en el tiempo
+    {title}
   </h2>
   <p class="chart__summary" id={summaryId}>
     {summary}
@@ -101,9 +117,10 @@ const hint = "Pasa el cursor o toca la gráfica para ver cada punto.";
     data-values={JSON.stringify(values)}
     data-previous-labels={JSON.stringify(previousLabels)}
     data-previous-values={JSON.stringify(previousValues ?? [])}
+    data-unit={unit}
     tabindex={values.length > 0 ? 0 : undefined}
     role="group"
-    aria-label="Gráfica de visitas. Con las flechas del teclado recorres los puntos."
+    aria-label={`Gráfica: ${title}. Con las flechas del teclado recorres los puntos.`}
   >
     <div class="chart__tip" data-hint={hint}>
       {hint}
@@ -197,7 +214,7 @@ const hint = "Pasa el cursor o toca la gráfica para ver cada punto.";
     <summary>Ver números</summary>
     <table>
       <caption class="visually-hidden">
-        Visitantes por
+        {what}por
         {granularity === "day"
           ? "día"
           : granularity === "week"
@@ -209,7 +226,7 @@ const hint = "Pasa el cursor o toca la gráfica para ver cada punto.";
       <thead>
         <tr>
           <th scope="col">Periodo</th>
-          <th scope="col">Visitantes</th>
+          <th scope="col">{what}</th>
           {compared && <th scope="col">Periodo anterior</th>}
         </tr>
       </thead>
@@ -394,6 +411,7 @@ const hint = "Pasa el cursor o toca la gráfica para ver cada punto.";
       root.dataset.previousLabels ?? "[]",
     );
     const previous: number[] = JSON.parse(root.dataset.previousValues ?? "[]");
+    const unit = root.dataset.unit ?? "";
     const tip = root.querySelector<HTMLElement>(".chart__tip");
     const live = root.querySelector<HTMLElement>(".chart__live");
     if (!tip || values.length === 0) return;
@@ -441,7 +459,7 @@ const hint = "Pasa el cursor o toca la gráfica para ver cada punto.";
         c.setAttribute("cy", String(y));
       });
 
-      const text = `${labels[index0]}: ${number.format(values[index0])} visitantes`;
+      const text = `${labels[index0]}: ${number.format(values[index0])} ${unit}`;
       const before =
         index0 < previous.length
           ? `Periodo anterior (${previousLabels[index0]}): ${number.format(previous[index0])}`
@@ -450,7 +468,7 @@ const hint = "Pasa el cursor o toca la gráfica para ver cada punto.";
       const strong = document.createElement("strong");
       strong.textContent = labels[index0];
       const now = document.createElement("div");
-      now.textContent = `${number.format(values[index0])} visitantes`;
+      now.textContent = `${number.format(values[index0])} ${unit}`;
       tip.append(strong, now);
       if (before) {
         const old = document.createElement("div");

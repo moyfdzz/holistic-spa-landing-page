@@ -1,0 +1,186 @@
+---
+import { env } from "cloudflare:workers";
+import AdminLayout from "../../layouts/AdminLayout.astro";
+import BarList from "../../components/admin/BarList.astro";
+import DateRangePicker from "../../components/admin/DateRangePicker.astro";
+import EmptyState from "../../components/admin/EmptyState.astro";
+import GranularityPicker from "../../components/admin/GranularityPicker.astro";
+import KpiTile from "../../components/admin/KpiTile.astro";
+import VisitsChart from "../../components/admin/VisitsChart.astro";
+import { loadGoogle } from "../../server/admin/dashboard.js";
+import { formatDay } from "../../server/admin/format.js";
+import { googleCsvHref } from "../../server/admin/google.js";
+import { refuseUnguarded } from "../../server/admin/guard.js";
+import { SEARCH_CONSOLE_START_DAY } from "../../server/google/import.js";
+
+export const prerender = false;
+
+const refusal = refuseUnguarded(Astro.locals);
+if (refusal) return refusal;
+
+const { ok, range, google } = await loadGoogle(
+  env,
+  Object.fromEntries(Astro.url.searchParams),
+  new Date(),
+);
+const shown = google?.shown ?? null;
+// The range on screen may start before the history or end after the newest day Google gave.
+const cut =
+  shown !== null && (shown.from !== range.from || shown.to !== range.to);
+---
+
+<AdminLayout title="Google" current="google">
+  <DateRangePicker range={range} action="/admin/google" />
+
+  {!ok || !google ? (
+    <EmptyState
+      title="No pudimos leer los números de Google."
+      text="Intenta de nuevo en un momento. Si sigue igual, revisa los registros del Worker en Cloudflare."
+    />
+  ) : google.empty || !shown ? (
+    <EmptyState
+      title="Aún no hay datos de Google en este periodo."
+      text={
+        google.through
+          ? `Google entrega cada día con dos o tres días de atraso. Hay datos del ${formatDay(google.historyFrom ?? SEARCH_CONSOLE_START_DAY, "long")} al ${formatDay(google.through, "long")}.`
+          : "Los datos de Search Console se importan cada noche; la primera importación aún no llega."
+      }
+    />
+  ) : (
+    <div class="blocks">
+      <p class="notice" role="note">
+        Datos de Google Search Console del {formatDay(shown.from, "long")} al{" "}
+        {formatDay(shown.to, "long")}.
+        {cut &&
+          " Google entrega cada día con dos o tres días de atraso, así que los días más recientes aún no están."}
+        {!google.historyComplete &&
+          ` El historial se está llenando poco a poco cada noche: por ahora empieza el ${formatDay(google.historyFrom ?? SEARCH_CONSOLE_START_DAY, "long")} y llegará hasta el ${formatDay(SEARCH_CONSOLE_START_DAY, "long")}.`}
+      </p>
+
+      <section class="search" aria-labelledby="search-title">
+        <h2 id="search-title">En la búsqueda de Google</h2>
+        <div class="search__tiles">
+          {google.tiles.map((tile) => (
+            <KpiTile
+              label={tile.label}
+              value={tile.value}
+              display={tile.display}
+              previous={tile.previous}
+              note={tile.note}
+              lowerIsBetter={tile.lowerIsBetter}
+            />
+          ))}
+        </div>
+      </section>
+
+      {google.clicks && google.impressions && (
+        <>
+          <div class="chart-head">
+            <GranularityPicker
+              current={google.clicks.granularity}
+              action="/admin/google"
+              query={Astro.url.searchParams}
+            />
+          </div>
+          <VisitsChart
+            visits={google.clicks}
+            id="clicks"
+            title="Clics desde Google"
+            what="Clics"
+            unit="clics"
+            none="Nadie llegó desde Google en este periodo."
+          />
+          <VisitsChart
+            visits={google.impressions}
+            id="impressions"
+            title="Apariciones en Google"
+            what="Apariciones"
+            unit="apariciones"
+            none="El sitio no salió en Google en este periodo."
+          />
+          <a class="csv" href={googleCsvHref("series", shown)} download>
+            Descargar CSV por día
+          </a>
+        </>
+      )}
+
+      <div class="pair">
+        <BarList
+          id="queries"
+          title="Qué buscó la gente"
+          note="Búsquedas en las que salió el sitio: la barra son las veces que apareció. Google oculta las búsquedas muy poco comunes, así que estas suman menos que el total."
+          rows={google.queries}
+          head={["Búsqueda", "Apariciones", "Clics", "Posición"]}
+          csv={googleCsvHref("queries", shown)}
+          empty="Google aún no reporta búsquedas en este periodo."
+        />
+        <BarList
+          id="google-pages"
+          title="Páginas que muestra Google"
+          note="Páginas del sitio que salieron en los resultados."
+          rows={google.pages}
+          head={["Página", "Apariciones", "Clics", "Posición"]}
+          csv={googleCsvHref("pages", shown)}
+          empty="Google aún no reporta páginas en este periodo."
+        />
+      </div>
+
+      <p class="aside">
+        Google Maps (vistas de la ficha, llamadas y cómo llegar) se agregará
+        aquí cuando Google apruebe el acceso a los datos de Business Profile.
+      </p>
+    </div>
+  )}
+</AdminLayout>
+
+<style>
+  .blocks {
+    display: grid;
+    gap: var(--space-4);
+  }
+  .notice {
+    margin: 0;
+    padding: var(--space-3) var(--space-4);
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    font-size: var(--text-sm);
+  }
+  .search h2 {
+    margin: 0 0 var(--space-3);
+    font-size: var(--text-lg);
+  }
+  .search__tiles {
+    display: grid;
+    gap: var(--space-3);
+    grid-template-columns: repeat(2, 1fr);
+  }
+  @media (min-width: 64rem) {
+    .search__tiles {
+      grid-template-columns: repeat(4, 1fr);
+    }
+  }
+  .pair {
+    display: grid;
+    gap: var(--space-4);
+  }
+  @media (min-width: 48rem) {
+    .pair {
+      grid-template-columns: 1fr 1fr;
+      align-items: start;
+    }
+  }
+  .csv {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--color-primary);
+    font-weight: 600;
+    justify-self: start;
+  }
+  .aside {
+    margin: 0;
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
+  }
+</style>

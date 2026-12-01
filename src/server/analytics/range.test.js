@@ -83,3 +83,17 @@ describe("compareValues", () => {
     expect(compareValues(0, 0)).toEqual({ percent: null, direction: "same" });
   });
 });
+
+describe("resolveRange with another first day", () => {
+  const now = new Date("2026-12-01T18:00:00Z");
+
+  it("starts Todo and caps the presets at the first day given", () => {
+    expect(resolveRange({ range: "all" }, now, "2026-10-11").from).toBe(
+      "2026-10-11",
+    );
+    expect(resolveRange({ range: "year" }, now, "2026-10-11").from).toBe(
+      "2026-10-11",
+    );
+    expect(resolveRange({ range: "all" }, now).from).toBe("2026-10-29");
+  });
+});

@@ -43,6 +43,16 @@ Until both exist the import is skipped and the log says so (`search console impo
 
 The Search Console pages Google documents describe OAuth 2.0 and do not mention service accounts; the permission level (Restricted) and the use of a service account are the usual way and are checked on the first real run. If Google refused it, the same code would work with an OAuth refresh token instead of the JWT step.
 
+### The Google page of `/admin`
+
+`/admin/google` (`src/pages/admin/google.astro`; `querySearchConsole` in `src/server/google/query.js`, `buildGoogle` in `src/server/admin/google.js`) shows the imported numbers for the range of the date picker, whose "Todo" starts on `SEARCH_CONSOLE_START_DAY` instead of the tracker's first day:
+
+- The range is cut to the imported days, and the page says which days it shows. Google gives each day two or three days late and the history fills a few days per night, so a day that is not imported is never drawn as a day without searches.
+- Tiles: clicks, impressions, click rate and average position, from `search_console_totals` (anonymized searches included). Positions of several days are averaged weighted by impressions. For the position a lower number is better, so its tile shows a rise as bad news (`lowerIsBetter` on `KpiTile`).
+- The change against the previous period, and its dashed line on the charts, appear only when every day of that period is imported; otherwise the change would be wrong.
+- Two charts (clicks and impressions, the same component as the visits chart) and two lists from `search_console_daily`: the searches and the pages, most shown first, with clicks and position. Those rows leave out the anonymized searches, so they add up to less than the tiles.
+- `GET /api/admin/google/export?table=series|queries|pages&from&to` downloads a table whole as CSV (`src/server/google/csv.js`), with the same guard and formula protection as the analytics export.
+
 ### Errors
 
 - `403` or `404`: the service account is not a user of the property, or `SEARCH_CONSOLE_SITE_URL` is not exactly the property.

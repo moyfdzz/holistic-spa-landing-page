@@ -14,6 +14,8 @@ import { describeError } from "../errors.js";
 import { resolveRange } from "../analytics/range.js";
 import { buildOverview, readOverviewRequest } from "./overview.js";
 import { buildSite } from "./site.js";
+import { buildGoogle, readGoogleRequest } from "./google.js";
+import { querySearchConsole } from "../google/query.js";
 
 /**
  * @typedef {object} OverviewLoad
@@ -83,5 +85,31 @@ export async function loadSite(env, query, now) {
   } catch (error) {
     console.error("site page failed:", describeError(error));
     return { ok: false, range, site: null };
+  }
+}
+
+/**
+ * @typedef {object} GoogleLoad
+ * @property {boolean} ok - The numbers were read.
+ * @property {import("../analytics/range.js").DayRange} range - The range asked for.
+ * @property {import("./google.js").GoogleOverview | null} google - The blocks of the page, or null when not read.
+ */
+
+/**
+ * Loads what the Google page needs.
+ * @param {Record<string, unknown>} env - The Worker's environment (it has `DATABASE_URL`).
+ * @param {Record<string, string>} query - The query string of the page as an object.
+ * @param {Date} now - The current time.
+ * @returns {Promise<GoogleLoad>} The data, or `ok: false` with the range when it could not be read.
+ */
+export async function loadGoogle(env, query, now) {
+  const { range, granularity } = readGoogleRequest(query, now);
+  try {
+    const db = createDb(parseServerEnv(env).DATABASE_URL);
+    const result = await querySearchConsole(db, range);
+    return { ok: true, range, google: buildGoogle(result, granularity) };
+  } catch (error) {
+    console.error("google page failed:", describeError(error));
+    return { ok: false, range, google: null };
   }
 }
