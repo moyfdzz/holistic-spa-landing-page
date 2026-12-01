@@ -30,11 +30,11 @@
     "@astrojs/cloudflare": "14.4.9",
     "@astrojs/react": "7.1.9",
     "@astrojs/sitemap": "^3.7.6",
-    "@clerk/backend": "3.31.4",
+    "@clerk/backend": "3.33.1",
     "@fontsource/lora": "5.3.0",
     "@fontsource/quicksand": "5.3.0",
-    "@iconify-json/lucide": "^1.2.158",
-    "@iconify-json/simple-icons": "^1.2.103",
+    "@iconify-json/lucide": "^1.2.160",
+    "@iconify-json/simple-icons": "^1.2.104",
     "@neondatabase/serverless": "1.2.1",
     "astro": "7.4.13",
     "astro-icon": "^1.2.0",
@@ -45,7 +45,7 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
-    "@axe-core/playwright": "^4.14.0",
+    "@axe-core/playwright": "^4.14.1",
     "@commitlint/cli": "21.2.4",
     "@commitlint/config-conventional": "21.2.4",
     "@electric-sql/pglite": "0.6.0",
@@ -56,11 +56,11 @@
     "@testing-library/jest-dom": "7.0.1",
     "@testing-library/react": "16.3.3",
     "@typescript-eslint/parser": "8.74.0",
-    "@vitest/coverage-v8": "5.0.3",
+    "@vitest/coverage-v8": "5.1.2",
     "drizzle-kit": "0.31.11",
     "eslint": "9.39.5",
     "eslint-plugin-astro": "1.7.0",
-    "eslint-plugin-jsdoc": "65.5.3",
+    "eslint-plugin-jsdoc": "65.5.6",
     "eslint-plugin-jsx-a11y": "6.10.2",
     "eslint-plugin-react": "7.37.5",
     "eslint-plugin-react-hooks": "7.1.1",
@@ -71,7 +71,7 @@
     "pg": "8.23.1",
     "prettier": "3.10.1",
     "prettier-plugin-astro": "1.1.2",
-    "vitest": "5.0.3",
+    "vitest": "5.1.2",
     "wrangler": "4.168.0"
   }
 }
