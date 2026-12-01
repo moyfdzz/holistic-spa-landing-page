@@ -19,11 +19,20 @@ import {
  */
 function scripted(answers) {
   const queue = [...answers];
-  const fetchFn = vi.fn(async () => {
-    const next = queue.shift();
-    if (!next) throw new Error("the test did not script this request");
-    return typeof next === "function" ? next() : next;
-  });
+  // Like the `fetch` of Workers, it refuses to be called as a method of another object.
+  const fetchFn = vi.fn(
+    /**
+     * @this {unknown}
+     * @returns {Promise<Response>} The next scripted answer.
+     */
+    async function () {
+      if (this !== undefined && this !== globalThis)
+        throw new TypeError("Illegal invocation");
+      const next = queue.shift();
+      if (!next) throw new Error("the test did not script this request");
+      return typeof next === "function" ? next() : next;
+    },
+  );
   /** @type {number[]} */
   const sleeps = [];
   return {
