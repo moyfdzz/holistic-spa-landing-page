@@ -14,10 +14,20 @@ interface Props {
   note?: string;
   /** The unit shown after the number, for example "%" or "s". */
   unit?: string;
+  /** A smaller number is better (a position in Google): a rise is shown as bad news. */
+  lowerIsBetter?: boolean;
 }
 
-const { label, value, display, previous, note, unit } = Astro.props;
+const { label, value, display, previous, note, unit, lowerIsBetter } =
+  Astro.props;
 const change = previous === undefined ? null : compareValues(value, previous);
+// The color says whether the change is good; the arrow and the words say where it went.
+const tone =
+  !change || (change.direction !== "up" && change.direction !== "down")
+    ? "same"
+    : (change.direction === "up") !== Boolean(lowerIsBetter)
+      ? "good"
+      : "bad";
 const text = display ?? new Intl.NumberFormat("es-MX").format(value);
 const changeText =
   !change || change.direction === "same"
@@ -34,7 +44,7 @@ const changeText =
     {unit && <span class="kpi__unit">{unit}</span>}
   </p>
   {change && (
-    <p class={`kpi__change kpi__change--${change.direction}`}>
+    <p class={`kpi__change kpi__change--${tone}`}>
       <span aria-hidden="true">
         {change.direction === "up"
           ? "▲"
@@ -83,10 +93,10 @@ const changeText =
     font-weight: 600;
     color: var(--color-text-muted);
   }
-  .kpi__change--up {
+  .kpi__change--good {
     color: var(--sage-700);
   }
-  .kpi__change--down {
+  .kpi__change--bad {
     color: var(--color-danger);
   }
   .kpi__note {

@@ -4,7 +4,7 @@ test.describe("admin area", () => {
   test("is closed to a visitor who is not signed in", async ({ request }) => {
     // The test server has no Clerk settings, so the area must stay closed (503); with them it
     // would redirect to sign in. In neither case does a page with content come back.
-    for (const path of ["/admin", "/admin/sitio"]) {
+    for (const path of ["/admin", "/admin/sitio", "/admin/google"]) {
       const response = await request.get(path, { maxRedirects: 0 });
       expect([302, 307, 401, 403, 503], path).toContain(response.status());
       expect(await response.text()).not.toContain("Administración");
@@ -35,12 +35,16 @@ test.describe("admin area", () => {
   test("does not give the CSV export to a visitor who is not signed in", async ({
     request,
   }) => {
-    const response = await request.get(
+    for (const path of [
       "/api/admin/analytics/export?table=series&from=2026-10-29&to=2026-10-30",
-      { maxRedirects: 0 },
-    );
-    expect([401, 403, 503]).toContain(response.status());
-    expect(response.headers()["content-type"] ?? "").not.toContain("text/csv");
+      "/api/admin/google/export?table=queries&from=2026-11-01&to=2026-11-30",
+    ]) {
+      const response = await request.get(path, { maxRedirects: 0 });
+      expect([401, 403, 503], path).toContain(response.status());
+      expect(response.headers()["content-type"] ?? "", path).not.toContain(
+        "text/csv",
+      );
+    }
   });
 
   // Astro decodes and tidies an address before it picks the page, so the guard has to

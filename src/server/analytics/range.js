@@ -63,9 +63,11 @@ export function daysBetween(from, to) {
  * Works out a range.
  * @param {unknown} query - The query string as an object, for example from `Object.fromEntries(url.searchParams)`.
  * @param {Date} now - The current time.
+ * @param {string} [firstDay] - First day with data: "Todo" starts here and no preset starts
+ * before it. The site's tracker by default; Google's data starts earlier.
  * @returns {DayRange} The range. A wrong query falls back to the last 30 days.
  */
-export function resolveRange(query, now) {
+export function resolveRange(query, now, firstDay = analyticsLaunchDay) {
   const parsed = rangeQuerySchema.safeParse(query);
   const { range, from, to } = parsed.success
     ? parsed.data
@@ -80,15 +82,14 @@ export function resolveRange(query, now) {
   else if (range === "7d") start = addDays(today, -6);
   else if (range === "month") start = `${today.slice(0, 7)}-01`;
   else if (range === "year") start = `${today.slice(0, 4)}-01-01`;
-  else if (range === "all") start = analyticsLaunchDay;
+  else if (range === "all") start = firstDay;
   else if (range === "custom" && from && to) {
     start = from <= to ? from : to;
     end = from <= to ? to : from;
     if (end > today) end = today;
     if (start > end) start = end;
   }
-  if (start < analyticsLaunchDay && range !== "custom")
-    start = analyticsLaunchDay;
+  if (start < firstDay && range !== "custom") start = firstDay;
 
   const length = daysBetween(start, end);
   return {

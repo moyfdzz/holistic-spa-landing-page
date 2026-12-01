@@ -123,6 +123,23 @@ describe("VisitsChart", () => {
   });
 });
 
+describe("VisitsChart with another series", () => {
+  it("uses the title, the name and the unit it is given", async () => {
+    const html = await render(VisitsChart, {
+      visits: series(),
+      id: "clicks",
+      title: "Clics desde Google",
+      what: "Clics",
+      unit: "clics",
+    });
+    expect(html).toContain("Clics desde Google");
+    expect(html).toContain('id="clicks-title"');
+    expect(html).toContain('data-unit="clics"');
+    expect(html).toMatch(/<th scope="col"[^>]*>Clics<\/th>/);
+    expect(html).not.toContain("Visitantes");
+  });
+});
+
 describe("GranularityPicker", () => {
   it("keeps the range of the address and marks the current grouping", async () => {
     const html = await render(GranularityPicker, {
@@ -162,5 +179,22 @@ describe("KpiTile", () => {
       previous: 100,
     });
     expect(down).toContain("Baja 20 % frente al periodo anterior");
+  });
+
+  it("marks a rise as good news, unless a lower number is better", async () => {
+    const more = await render(KpiTile, {
+      label: "Clics",
+      value: 12,
+      previous: 10,
+    });
+    expect(more).toContain("kpi__change--good");
+    const worse = await render(KpiTile, {
+      label: "Posición promedio",
+      value: 9,
+      previous: 6,
+      lowerIsBetter: true,
+    });
+    expect(worse).toContain("kpi__change--bad");
+    expect(worse).toContain("Sube 50 % frente al periodo anterior");
   });
 });

@@ -205,3 +205,19 @@ describe("describeSeries", () => {
     ).toBe("Visitantes: sin datos en este periodo.");
   });
 });
+
+describe("describeSeries with its own words", () => {
+  it("uses the sentence given for a period of zeros", () => {
+    expect(
+      describeSeries({
+        what: "Clics",
+        buckets: ["2026-11-21"],
+        values: [0],
+        granularity: "day",
+        none: "Nadie llegó desde Google en este periodo.",
+      }),
+    ).toBe(
+      "Clics por día: 0 en total. Nadie llegó desde Google en este periodo.",
+    );
+  });
+});

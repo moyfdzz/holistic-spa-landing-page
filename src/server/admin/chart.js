@@ -216,6 +216,7 @@ export function buildLineChart({
  * @param {number[]} input.values - The value of each bucket.
  * @param {Granularity} input.granularity - How the series is grouped.
  * @param {number | null} [input.previousTotal] - The total of the previous period, when compared.
+ * @param {string} [input.none] - The sentence when every value is zero.
  * @returns {string} A short summary.
  */
 export function describeSeries({
@@ -224,6 +225,7 @@ export function describeSeries({
   values,
   granularity,
   previousTotal = null,
+  none = "Nadie visitó el sitio en este periodo.",
 }) {
   if (values.length === 0) return `${what}: sin datos en este periodo.`;
   const total = values.reduce((sum, value) => sum + value, 0);
@@ -235,7 +237,7 @@ export function describeSeries({
     `${what} por ${unit}: ${formatCount(total)} en total.`,
     total > 0
       ? `El punto más alto fue ${formatBucket(buckets[peak], granularity)} con ${formatCount(values[peak])}.`
-      : "Nadie visitó el sitio en este periodo.",
+      : none,
   ];
   if (previousTotal !== null)
     parts.push(`En el periodo anterior fueron ${formatCount(previousTotal)}.`);
