@@ -931,3 +931,36 @@ test.describe("service pages", () => {
     ).toHaveAttribute("href", "/en/contact?service=relajante");
   });
 });
+
+test.describe("services carousel", () => {
+  test("on a phone the buttons move the row one card at a time", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(!isMobile, "the buttons exist on phones only");
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/");
+    const row = page.locator("[data-carousel-track]");
+    const prev = page.locator("[data-carousel-prev]");
+    const next = page.locator("[data-carousel-next]");
+    await row.scrollIntoViewIfNeeded();
+    await expect(prev).toHaveAttribute("aria-disabled", "true");
+    await next.click();
+    await expect
+      .poll(() => row.evaluate((el) => el.scrollLeft))
+      .toBeGreaterThan(0);
+    await expect(prev).toHaveAttribute("aria-disabled", "false");
+    await prev.click();
+    await expect.poll(() => row.evaluate((el) => el.scrollLeft)).toBe(0);
+  });
+
+  test("on a desktop all the services show in a grid, without buttons", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "the grid is for wide screens");
+    await page.goto("/");
+    await expect(page.locator("[data-carousel-next]")).toBeHidden();
+    await expect(page.locator(".services__item")).toHaveCount(10);
+  });
+});

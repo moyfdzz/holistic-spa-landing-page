@@ -58,7 +58,9 @@
     "duration": "{time} min",
     "hint": "Desliza para ver más servicios",
     "quoteMessage": "Hola, me gustaría solicitar una cotización para: {service}.",
-    "durationLabel": "Duración"
+    "durationLabel": "Duración",
+    "previous": "Servicio anterior",
+    "next": "Siguiente servicio"
   },
   "faq": {
     "title": "Preguntas frecuentes",

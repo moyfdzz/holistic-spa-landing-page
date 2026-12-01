@@ -21,22 +21,50 @@ const t = useTranslations(lang);
     </p>
   </div>
 
-  <div
-    class="services__scroller"
-    role="region"
-    aria-labelledby="services-title"
-    data-reveal
-    style="--reveal-delay: 150ms"
-  >
-    <ul class="services__grid">
-      {services.map((service) => (
-        <li class="services__item">
-          <ServiceCard service={service} />
-        </li>
-      ))}
-    </ul>
+  <div class="services__carousel" data-carousel>
+    {/* Phones only: the buttons move the row one card at a time (src/scripts/carousel.js). */}
+    <div class="services__nav">
+      <button
+        type="button"
+        class="services__arrow"
+        aria-label={t("services.previous")}
+        data-carousel-prev
+      >
+        <Icon name="lucide:arrow-left" aria-hidden="true" />
+      </button>
+      <button
+        type="button"
+        class="services__arrow"
+        aria-label={t("services.next")}
+        data-carousel-next
+      >
+        <Icon name="lucide:arrow-right" aria-hidden="true" />
+      </button>
+    </div>
+    <div
+      class="services__scroller"
+      role="region"
+      aria-labelledby="services-title"
+      data-reveal
+      data-carousel-track
+      style="--reveal-delay: 150ms"
+    >
+      <ul class="services__grid" data-carousel-list>
+        {services.map((service) => (
+          <li class="services__item">
+            <ServiceCard service={service} />
+          </li>
+        ))}
+      </ul>
+    </div>
   </div>
 </Section>
+
+<script>
+  import { initCarousels } from "../scripts/carousel.js";
+
+  initCarousels();
+</script>
 
 <style>
   .services__head {
@@ -59,6 +87,46 @@ const t = useTranslations(lang);
   .services__hint :global(svg) {
     width: 1.1rem;
     height: 1.1rem;
+  }
+
+  .services__nav {
+    display: flex;
+    justify-content: center;
+    gap: var(--space-3);
+    margin-bottom: var(--space-3);
+  }
+
+  .services__arrow {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border: 1px solid var(--sage-300);
+    border-radius: 50%;
+    background: var(--color-surface);
+    color: var(--sage-700);
+    cursor: pointer;
+  }
+
+  .services__arrow :global(svg) {
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+
+  .services__arrow:hover {
+    border-color: var(--sage-600);
+  }
+
+  .services__arrow:focus-visible {
+    outline: 3px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  /* Off at an end, but still focusable (aria-disabled), so the keyboard focus is not lost. */
+  .services__arrow[aria-disabled="true"] {
+    opacity: 0.4;
+    cursor: default;
   }
 
   /* Phones: a row of cards that snaps as you swipe. */
@@ -85,9 +153,10 @@ const t = useTranslations(lang);
     scroll-snap-align: start;
   }
 
-  /* Tablets and desktops: a grid, no scrolling and no hint. */
+  /* Tablets and desktops: a grid, no scrolling, no hint and no buttons. */
   @media (min-width: 48rem) {
-    .services__hint {
+    .services__hint,
+    .services__nav {
       display: none;
     }
 

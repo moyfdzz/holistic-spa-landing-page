@@ -58,7 +58,9 @@
     "duration": "{time} min",
     "hint": "Swipe to see more services",
     "quoteMessage": "Hi, I'd like to ask for a quote for: {service}.",
-    "durationLabel": "Duration"
+    "durationLabel": "Duration",
+    "previous": "Previous service",
+    "next": "Next service"
   },
   "faq": {
     "title": "Frequently asked questions",
