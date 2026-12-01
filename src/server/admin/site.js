@@ -3,7 +3,7 @@
  * @module server/admin/site
  */
 import { faq } from "../../data/faq.js";
-import { services } from "../../data/services.js";
+import { servicePagePath, services } from "../../data/services.js";
 import {
   formatCount,
   formatDecimal,
@@ -303,6 +303,16 @@ const pageNames = /** @type {Record<string, string>} */ ({
   "/en/contact": "Contacto (en inglés)",
   "/aviso-de-privacidad": "Aviso de privacidad",
   "/en/privacy-notice": "Aviso de privacidad (en inglés)",
+  // One page per service in each language, named after the service in Spanish.
+  ...Object.fromEntries(
+    services.flatMap((service) => [
+      [servicePagePath(service, "es"), `Servicio: ${service.text.es.name}`],
+      [
+        servicePagePath(service, "en"),
+        `Servicio: ${service.text.es.name} (en inglés)`,
+      ],
+    ]),
+  ),
 });
 
 /** Names of the places of the WhatsApp links, in Spanish. */
@@ -310,6 +320,7 @@ const whatsappPlaces = /** @type {Record<string, string>} */ ({
   floating: "Botón flotante",
   hero: "Portada",
   service_card: "Tarjeta de servicio",
+  service_page: "Página de servicio",
   contact: "Página de contacto",
   footer: "Pie de página",
 });

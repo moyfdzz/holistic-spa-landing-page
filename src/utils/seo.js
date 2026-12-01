@@ -120,6 +120,59 @@ export function buildLocalBusiness({ lang, site, services, description }) {
 }
 
 /**
+ * Builds the structured data of one service page: the service, offered by the business of
+ * `buildLocalBusiness` (same `@id`) in the towns it serves. That full object is only on the home
+ * pages, so the provider repeats its phone and address here. No price: the site never shows one.
+ * @param {object} options - What to describe.
+ * @param {{ name: string, url: string, phone: string, city: string }} options.site - The site configuration.
+ * @param {{ name: string, description: string }} options.service - The service, in the page's language.
+ * @param {string} options.path - Public path of the page, for example `/servicios/relajante`.
+ * @returns {Record<string, unknown>} The JSON-LD object.
+ */
+export function buildService({ site, service, path }) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "Service",
+    name: service.name,
+    description: service.description,
+    url: absoluteUrl(path, site.url),
+    provider: {
+      "@type": "HealthAndBeautyBusiness",
+      "@id": `${site.url}/#business`,
+      name: site.name,
+      url: site.url,
+      telephone: site.phone,
+      address: {
+        "@type": "PostalAddress",
+        addressLocality: site.city,
+        addressRegion: "Nuevo León",
+        addressCountry: "MX",
+      },
+    },
+    areaServed: serviceAreaCities.map((name) => ({ "@type": "City", name })),
+  };
+}
+
+/**
+ * Builds the breadcrumb trail of a page for Google, from the home page to the page itself.
+ * @param {{ name: string, path: string }[]} items - The steps, in order, with public paths.
+ * @param {string} base - The site address.
+ * @returns {Record<string, unknown>} The JSON-LD object.
+ */
+export function buildBreadcrumbs(items, base) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: items.map((item, index) => ({
+      "@type": "ListItem",
+      position: index + 1,
+      name: item.name,
+      item: absoluteUrl(item.path, base),
+    })),
+  };
+}
+
+/**
  * Turns data into JSON that is safe to place inside a `<script>` tag: every `<`
  * is written as `\u003c`, so no value can ever close the tag or open another one.
  * Parsing the result gives back exactly the same data.

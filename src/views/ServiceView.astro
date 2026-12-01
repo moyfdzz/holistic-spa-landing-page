@@ -1,0 +1,416 @@
+---
+// One service page, in the language of the address: /servicios/<slug> or /en/services/<slug>.
+// The card texts come from services.js and the longer ones from service-details.js.
+import { Image } from "astro:assets";
+import { Icon } from "astro-icon/components";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import Button from "../components/Button.astro";
+import CtaBand from "../components/CtaBand.astro";
+import Section from "../components/Section.astro";
+import { site } from "../config/site.js";
+import { serviceDetails } from "../data/service-details.js";
+import { servicePagePath, services, type Service } from "../data/services.js";
+import {
+  getLangFromUrl,
+  getLocalizedPath,
+  useTranslations,
+} from "../i18n/utils.js";
+import { buildBreadcrumbs, buildService, publicPath } from "../utils/seo.js";
+import { buildWhatsAppUrl } from "../utils/whatsapp.js";
+
+interface Props {
+  /** The service of the page. */
+  service: Service;
+}
+
+const { service } = Astro.props;
+const lang = getLangFromUrl(Astro.url);
+const t = useTranslations(lang);
+const text = service.text[lang];
+const detail = serviceDetails[service.id][lang];
+const path = publicPath(Astro.url.pathname);
+const servicesPath = getLocalizedPath("/#services", lang);
+const quoteUrl = buildWhatsAppUrl(
+  site.whatsapp,
+  t("services.quoteMessage", { service: text.name }),
+);
+const contactUrl = `${getLocalizedPath("/contact", lang)}?service=${service.slug}`;
+const others = services.filter((other) => other.id !== service.id);
+
+const jsonLd = [
+  buildService({
+    site,
+    service: { name: text.name, description: detail.description },
+    path,
+  }),
+  // The same three steps as the visible trail; "Servicios" is the section of the home page.
+  buildBreadcrumbs(
+    [
+      { name: t("servicePage.home"), path: getLocalizedPath("/", lang) },
+      { name: t("servicePage.services"), path: servicesPath },
+      { name: text.name, path },
+    ],
+    site.url,
+  ),
+];
+---
+
+<BaseLayout
+  title={`${detail.title} | ${site.shortName}`}
+  description={detail.description}
+  jsonLd={jsonLd}
+>
+  <Section class="service" labelledby="service-title">
+    <div data-service-page>
+      <nav class="crumbs" aria-label={t("servicePage.breadcrumbLabel")}>
+        <ol>
+          <li>
+            <a href={getLocalizedPath("/", lang)}>{t("servicePage.home")}</a>
+          </li>
+          <li>
+            <a href={servicesPath}>{t("servicePage.services")}</a>
+          </li>
+          <li aria-current="page">{text.name}</li>
+        </ol>
+      </nav>
+
+      <div class="service__top">
+        <Image
+          src={service.image}
+          alt={text.imageAlt}
+          widths={[360, 540, 720, 960]}
+          sizes="(min-width: 64rem) 30rem, 100vw"
+          loading="eager"
+          fetchpriority="high"
+          class="service__img"
+        />
+        <div class="service__intro">
+          <div class="service__name">
+            <Icon name={service.icon} aria-hidden="true" />
+            <h1 id="service-title" class="section-title">
+              {text.name}
+            </h1>
+          </div>
+          <p class="service__lead">{text.description}</p>
+          <ul class="service__benefits">
+            {text.benefits.map((benefit) => (
+              <li>{benefit}</li>
+            ))}
+          </ul>
+          <div class="service__duration">
+            <h2 class="service__small-title">
+              {t("servicePage.durationTitle")}
+            </h2>
+            <p>
+              {t("servicePage.durationText")}{" "}
+              {service.durations
+                .map((minutes) => t("services.duration", { time: minutes }))
+                .join(" · ")}
+            </p>
+          </div>
+          <div class="service__actions">
+            <Button href={quoteUrl} target="_blank" rel="noopener noreferrer">
+              <Icon name="simple-icons:whatsapp" aria-hidden="true" />
+              {t("services.quote")}
+            </Button>
+            <a class="service__link" href={contactUrl} data-contact-link>
+              {t("services.contactLink")}
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <div class="service__body">
+        <div>
+          {detail.paragraphs.map((paragraph) => (
+            <p>{paragraph}</p>
+          ))}
+        </div>
+
+        <section aria-labelledby="ideal-title">
+          <h2 id="ideal-title">{t("servicePage.idealTitle")}</h2>
+          <ul class="service__list">
+            {detail.idealFor.map((item) => (
+              <li>{item}</li>
+            ))}
+          </ul>
+        </section>
+
+        <section aria-labelledby="session-title">
+          <h2 id="session-title">{t("servicePage.sessionTitle")}</h2>
+          <ol class="service__steps">
+            <li>{t("servicePage.step1")}</li>
+            <li>{t("servicePage.step2")}</li>
+            <li>{t("servicePage.step3")}</li>
+          </ol>
+        </section>
+
+        <aside class="service__care" aria-labelledby="care-title">
+          <h2 id="care-title">{t("servicePage.careTitle")}</h2>
+          <p>{t("servicePage.careText")}</p>
+        </aside>
+      </div>
+    </div>
+  </Section>
+
+  <Section tone="alt" labelledby="others-title">
+    <h2 id="others-title" class="section-title service__others-title">
+      {t("servicePage.otherTitle")}
+    </h2>
+    <ul class="service__others">
+      {others.map((other) => (
+        <li>
+          <a href={servicePagePath(other, lang)}>
+            <Icon name={other.icon} aria-hidden="true" />
+            {other.text[lang].name}
+          </a>
+        </li>
+      ))}
+    </ul>
+    <p class="service__all">
+      <a href={servicesPath}>{t("servicePage.seeAll")}</a>
+    </p>
+  </Section>
+
+  <CtaBand
+    title={t("servicePage.ctaTitle")}
+    ctaLabel={t("nav.contactCta")}
+    ctaHref={contactUrl}
+  >
+    {t("servicePage.ctaText")}
+  </CtaBand>
+</BaseLayout>
+
+<style>
+  .crumbs ol {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.5rem;
+    margin: 0 0 var(--space-5);
+    padding: 0;
+    list-style: none;
+    font-size: var(--text-sm);
+    color: var(--sage-700);
+  }
+
+  .crumbs li + li::before {
+    content: "›";
+    margin-right: 0.5rem;
+    color: var(--sage-600);
+  }
+
+  .crumbs a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    color: var(--sage-700);
+    font-weight: 600;
+  }
+
+  .crumbs li[aria-current] {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+  }
+
+  .service__top {
+    display: grid;
+    gap: var(--space-5);
+    align-items: start;
+  }
+
+  .service__img {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-sm);
+  }
+
+  .service__intro {
+    display: grid;
+    gap: var(--space-4);
+  }
+
+  .service__name {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    color: var(--sage-600);
+  }
+
+  .service__name :global(svg) {
+    flex: none;
+    width: 2rem;
+    height: 2rem;
+  }
+
+  .service__name h1 {
+    margin: 0;
+    text-align: left;
+  }
+
+  .service__lead {
+    margin: 0;
+    font-size: var(--text-lg);
+    line-height: 1.6;
+  }
+
+  .service__benefits {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .service__benefits li {
+    padding: 0.25rem 0.75rem;
+    border-radius: var(--radius-pill);
+    background: var(--sage-50);
+    color: var(--sage-800);
+    font-size: var(--text-sm);
+    font-weight: 600;
+  }
+
+  .service__small-title {
+    margin: 0 0 0.25rem;
+    font-size: var(--text-base);
+  }
+
+  .service__duration p {
+    margin: 0;
+  }
+
+  .service__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3) var(--space-4);
+  }
+
+  .service__actions :global(svg) {
+    width: 1.2rem;
+    height: 1.2rem;
+  }
+
+  .service__link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    color: var(--sage-700);
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+
+  .service__body {
+    display: grid;
+    gap: var(--space-5);
+    max-width: 46rem;
+    margin-top: var(--space-7);
+    line-height: 1.7;
+  }
+
+  .service__body h2 {
+    margin: 0 0 var(--space-3);
+    font-size: var(--text-xl);
+  }
+
+  .service__body p {
+    margin: 0 0 var(--space-3);
+  }
+
+  .service__list,
+  .service__steps {
+    display: grid;
+    gap: var(--space-2);
+    margin: 0;
+    padding-left: 1.25rem;
+  }
+
+  .service__care {
+    padding: var(--space-4) var(--space-5);
+    border-left: 4px solid var(--sage-300);
+    border-radius: var(--radius-md);
+    background: var(--sage-50);
+  }
+
+  .service__care h2 {
+    font-size: var(--text-lg);
+  }
+
+  .service__care p {
+    margin: 0;
+  }
+
+  .service__others-title {
+    margin-bottom: var(--space-5);
+    text-align: center;
+  }
+
+  .service__others {
+    display: grid;
+    gap: var(--space-3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .service__others a {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    min-height: 2.75rem;
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+    color: var(--sage-900);
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .service__others a:hover {
+    border-color: var(--sage-300);
+  }
+
+  .service__others :global(svg) {
+    flex: none;
+    width: 1.25rem;
+    height: 1.25rem;
+    color: var(--sage-600);
+  }
+
+  .service__all {
+    margin: var(--space-5) 0 0;
+    text-align: center;
+  }
+
+  .service__all a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    color: var(--sage-700);
+    font-weight: 700;
+  }
+
+  @media (min-width: 48rem) {
+    .service__others {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+
+  @media (min-width: 64rem) {
+    .service__top {
+      grid-template-columns: 30rem 1fr;
+      gap: var(--space-7);
+    }
+
+    .service__others {
+      grid-template-columns: repeat(3, 1fr);
+    }
+  }
+</style>

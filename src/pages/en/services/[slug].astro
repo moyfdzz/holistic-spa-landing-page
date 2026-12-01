@@ -1,0 +1,21 @@
+---
+// The English page of each service: /en/services/<slug>.
+import ServiceView from "../../../views/ServiceView.astro";
+import { servicePages, type Service } from "../../../data/services.js";
+
+/**
+ * One page per service.
+ * @returns {ReturnType<typeof servicePages>} The address and the service of each page.
+ */
+export function getStaticPaths() {
+  return servicePages("en");
+}
+
+interface Props {
+  service: Service;
+}
+
+const { service } = Astro.props;
+---
+
+<ServiceView service={service} />

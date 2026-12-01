@@ -58,7 +58,9 @@
     "duration": "{time} min",
     "hint": "Swipe to see more services",
     "quoteMessage": "Hi, I'd like to ask for a quote for: {service}.",
-    "durationLabel": "Duration"
+    "durationLabel": "Duration",
+    "previous": "Previous service",
+    "next": "Next service"
   },
   "faq": {
     "title": "Frequently asked questions",
@@ -156,5 +158,23 @@
     "lead": "Real opinions from people who already received our at-home services.",
     "rating": "{rating} out of 5 stars",
     "more": "See more reviews on Google"
+  },
+  "servicePage": {
+    "breadcrumbLabel": "Breadcrumb",
+    "home": "Home",
+    "services": "Services",
+    "idealTitle": "Who is it for?",
+    "sessionTitle": "How the session at your home works",
+    "step1": "Message us on WhatsApp or with the form: tell us the service, the length, and the day and time you prefer.",
+    "step2": "We confirm the appointment and come to your home in the Monterrey metro area with everything needed.",
+    "step3": "You only need a quiet space. When it ends, you keep resting at home.",
+    "durationTitle": "Length",
+    "durationText": "You can choose sessions of:",
+    "careTitle": "Before you book",
+    "careText": "If you are pregnant, have a recent injury or a health condition, tell us when you book and, if in doubt, check with your doctor. We offer professional massage only.",
+    "ctaTitle": "Would you like to book this service?",
+    "ctaText": "Message us and we will reply as soon as possible.",
+    "otherTitle": "Other services",
+    "seeAll": "See all services"
   }
 }

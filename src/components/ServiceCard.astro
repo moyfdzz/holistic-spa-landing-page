@@ -3,7 +3,7 @@ import { Image } from "astro:assets";
 import { Icon } from "astro-icon/components";
 import Button from "./Button.astro";
 import { site } from "../config/site.js";
-import type { Service } from "../data/services.js";
+import { servicePagePath, type Service } from "../data/services.js";
 import {
   getLangFromUrl,
   getLocalizedPath,
@@ -38,7 +38,9 @@ const contactUrl = `${getLocalizedPath("/contact", lang)}?service=${service.slug
   <div class="service-card__body">
     <div class="service-card__title">
       <Icon name={service.icon} aria-hidden="true" />
-      <h3 class="service-card__name">{text.name}</h3>
+      <h3 class="service-card__name">
+        <a href={servicePagePath(service, lang)}>{text.name}</a>
+      </h3>
     </div>
     <p class="service-card__text">{text.description}</p>
     <ul class="service-card__benefits">
@@ -120,6 +122,22 @@ const contactUrl = `${getLocalizedPath("/contact", lang)}?service=${service.slug
     font-size: var(--text-lg);
     line-height: 1.25;
     color: var(--sage-900);
+  }
+
+  /* The name is the link to the service's own page. */
+  .service-card__name a {
+    /* At least 44 px tall, so it is easy to tap on a phone. */
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    color: inherit;
+    text-decoration: underline;
+    text-decoration-color: var(--sage-300);
+    text-underline-offset: 0.2em;
+  }
+
+  .service-card__name a:hover {
+    text-decoration-color: currentColor;
   }
 
   .service-card__text {
