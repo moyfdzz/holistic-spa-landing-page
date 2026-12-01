@@ -43,16 +43,16 @@ It answers `204` for everything it accepts or deliberately ignores, so the track
 
 ## Events
 
-| Event                                                                     | When                                                     |
-| ------------------------------------------------------------------------- | -------------------------------------------------------- |
-| `page_view`                                                               | A page loads (path, language, referrer, UTM, screen)     |
-| `engagement`                                                              | Active time and scroll depth, when the page is left      |
-| `section_view`                                                            | A section enters the screen (`props.section`)            |
-| `contact_view`, `form_start`, `form_submit`, `form_success`, `form_error` | The contact funnel (`form_error` has an error type only) |
-| `whatsapp_click`                                                          | Any WhatsApp link (`props.placement`)                    |
-| `phone_click`, `email_click`, `social_click`, `language_switch`           | Clicks                                                   |
-| `service_card_view`, `faq_open`                                           | Content interest (`props.id`)                            |
-| `web_vital`                                                               | Real-user speed, once per page view (see below)          |
+| Event                                                                     | When                                                                                                             |
+| ------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `page_view`                                                               | A page loads (path, language, referrer, UTM, screen)                                                             |
+| `engagement`                                                              | Active time and scroll depth, when the page is left                                                              |
+| `section_view`                                                            | A section enters the screen (`props.section`)                                                                    |
+| `contact_view`, `form_start`, `form_submit`, `form_success`, `form_error` | The contact funnel (`form_error` has an error type only)                                                         |
+| `whatsapp_click`                                                          | Any WhatsApp link (`props.placement`: `floating`, `service_card`, `service_page`, `footer`, `hero` or `contact`) |
+| `phone_click`, `email_click`, `social_click`, `language_switch`           | Clicks                                                                                                           |
+| `service_card_view`, `faq_open`                                           | Content interest (`props.id`)                                                                                    |
+| `web_vital`                                                               | Real-user speed, once per page view (see below)                                                                  |
 
 Any other event name is rejected. `props` has at most 8 keys and short values.
 

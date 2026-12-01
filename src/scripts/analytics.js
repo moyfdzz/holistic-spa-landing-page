@@ -62,6 +62,7 @@ export function readOptOut(search, storage) {
 export function whatsappPlacement(link) {
   if (link.closest("[data-whatsapp-button]")) return "floating";
   if (link.hasAttribute("data-quote")) return "service_card";
+  if (link.closest("[data-service-page]")) return "service_page";
   if (link.closest("footer")) return "footer";
   if (link.closest(".hero")) return "hero";
   return "contact";

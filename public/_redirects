@@ -5,3 +5,5 @@
 /en/contact/           /en/contact           301
 /aviso-de-privacidad/  /aviso-de-privacidad  301
 /en/privacy-notice/    /en/privacy-notice    301
+/servicios/:slug/      /servicios/:slug      301
+/en/services/:slug/    /en/services/:slug    301

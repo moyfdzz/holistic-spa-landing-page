@@ -3,7 +3,9 @@ import { site } from "../config/site.js";
 import { services } from "../data/services.js";
 import {
   absoluteUrl,
+  buildBreadcrumbs,
   buildLocalBusiness,
+  buildService,
   languageAlternates,
   serviceAreaCities,
   publicPath,
@@ -122,5 +124,54 @@ describe("toSafeJson", () => {
   it("gives back exactly the same data when parsed", () => {
     const data = { a: "x < y", b: ["</b>", 2], c: { d: null } };
     expect(JSON.parse(toSafeJson(data))).toEqual(data);
+  });
+});
+
+describe("buildService", () => {
+  it("describes the service, offered by the business in the towns it serves", () => {
+    const data = buildService({
+      site,
+      service: { name: "Masaje relajante", description: "Movimientos suaves." },
+      path: "/servicios/relajante",
+    });
+    expect(data).toMatchObject({
+      "@type": "Service",
+      name: "Masaje relajante",
+      url: `${site.url}/servicios/relajante`,
+      provider: {
+        "@id": `${site.url}/#business`,
+        telephone: site.phone,
+        address: { addressLocality: site.city },
+      },
+    });
+    expect(data.areaServed).toHaveLength(serviceAreaCities.length);
+    expect(JSON.stringify(data)).not.toMatch(/price|offers/i);
+  });
+});
+
+describe("buildBreadcrumbs", () => {
+  it("numbers the steps from 1 with full addresses", () => {
+    expect(
+      buildBreadcrumbs(
+        [
+          { name: "Inicio", path: "/" },
+          { name: "Masaje relajante", path: "/servicios/relajante" },
+        ],
+        site.url,
+      ).itemListElement,
+    ).toEqual([
+      {
+        "@type": "ListItem",
+        position: 1,
+        name: "Inicio",
+        item: `${site.url}/`,
+      },
+      {
+        "@type": "ListItem",
+        position: 2,
+        name: "Masaje relajante",
+        item: `${site.url}/servicios/relajante`,
+      },
+    ]);
   });
 });

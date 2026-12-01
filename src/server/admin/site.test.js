@@ -245,6 +245,10 @@ describe("names", () => {
     expect(pageName("/en/contact")).toBe("Contacto (en inglés)");
     expect(pageName("/aviso-de-privacidad")).toBe("Aviso de privacidad");
     expect(pageName("/wp-login.php")).toBe("/wp-login.php");
+    expect(pageName("/servicios/relajante")).toBe("Servicio: Masaje relajante");
+    expect(pageName("/en/services/relaxing")).toBe(
+      "Servicio: Masaje relajante (en inglés)",
+    );
   });
 
   it("names a service by the slug the tracker sends, with the data of the site", () => {

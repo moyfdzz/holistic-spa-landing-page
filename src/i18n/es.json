@@ -156,5 +156,23 @@
     "lead": "Opiniones reales de personas que ya recibieron nuestros servicios a domicilio.",
     "rating": "{rating} de 5 estrellas",
     "more": "Ver más reseñas en Google"
+  },
+  "servicePage": {
+    "breadcrumbLabel": "Ruta de navegación",
+    "home": "Inicio",
+    "services": "Servicios",
+    "idealTitle": "¿Para quién es?",
+    "sessionTitle": "Cómo es la sesión en tu casa",
+    "step1": "Escríbenos por WhatsApp o con el formulario: dinos el servicio, la duración y el día y la hora que prefieres.",
+    "step2": "Te confirmamos la cita y vamos a tu domicilio en el área metropolitana de Monterrey con todo lo necesario.",
+    "step3": "Solo necesitas un espacio tranquilo. Al terminar, sigues descansando en tu casa.",
+    "durationTitle": "Duración",
+    "durationText": "Puedes elegir sesiones de:",
+    "careTitle": "Antes de reservar",
+    "careText": "Si estás embarazada, tienes una lesión reciente o alguna condición de salud, cuéntanoslo al reservar y, si tienes dudas, consulta a tu médico. Ofrecemos únicamente masajes profesionales.",
+    "ctaTitle": "¿Quieres agendar este servicio?",
+    "ctaText": "Escríbenos y te respondemos lo antes posible.",
+    "otherTitle": "Otros servicios",
+    "seeAll": "Ver todos los servicios"
   }
 }

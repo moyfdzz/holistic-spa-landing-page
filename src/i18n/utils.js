@@ -5,6 +5,7 @@
  */
 import es from "./es.json";
 import en from "./en.json";
+import { serviceRoutePath, serviceRoutes } from "../data/service-routes.js";
 
 /** @typedef {"es" | "en"} Lang */
 
@@ -33,6 +34,10 @@ export function getLangFromUrl(url) {
  */
 export const translatedRoutes = [
   { es: "/aviso-de-privacidad", en: "/privacy-notice" },
+  ...serviceRoutes.map((route) => ({
+    es: serviceRoutePath(route, "es"),
+    en: serviceRoutePath(route, "en"),
+  })),
 ];
 
 /**

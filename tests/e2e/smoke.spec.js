@@ -134,7 +134,10 @@ test.describe("search engines and sharing", () => {
         ([, lang, href]) => `${lang} ${href}`,
       ),
     }));
-    expect(entries.map((e) => new URL(e.loc).pathname).sort()).toEqual([
+    const paths = entries.map((e) => new URL(e.loc).pathname);
+    expect(
+      paths.filter((path) => !/\/servic(ios|es)\//.test(path)).sort(),
+    ).toEqual([
       "/",
       "/aviso-de-privacidad",
       "/contact",
@@ -142,6 +145,13 @@ test.describe("search engines and sharing", () => {
       "/en/contact",
       "/en/privacy-notice",
     ]);
+    // One page per service in each language.
+    expect(paths.filter((path) => path.startsWith("/servicios/"))).toHaveLength(
+      10,
+    );
+    expect(
+      paths.filter((path) => path.startsWith("/en/services/")),
+    ).toHaveLength(10);
     for (const { loc, alternates } of entries) {
       await page.goto(new URL(loc).pathname);
       const head = await page
@@ -165,6 +175,8 @@ test.describe("search engines and sharing", () => {
       ["/en/contact/", "/en/contact"],
       ["/aviso-de-privacidad/", "/aviso-de-privacidad"],
       ["/en/privacy-notice/", "/en/privacy-notice"],
+      ["/servicios/relajante/", "/servicios/relajante"],
+      ["/en/services/relaxing/", "/en/services/relaxing"],
       ["/contact/?service=shiatsu", "/contact?service=shiatsu"],
     ]) {
       const response = await request.get(from, { maxRedirects: 0 });
@@ -883,3 +895,39 @@ test.describe("motion and scripts", () => {
 });
 
 // To be completed in their feature tickets.
+
+test.describe("service pages", () => {
+  test("a home card leads to the page of its service", async ({ page }) => {
+    await page.goto("/");
+    await page
+      .locator(".service-card__name a", { hasText: "Masaje prenatal" })
+      .click();
+    await expect(page).toHaveURL(/\/servicios\/prenatal$/);
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Masaje prenatal" }),
+    ).toBeVisible();
+  });
+
+  test("the language link switches to the same service in English", async ({
+    page,
+  }) => {
+    await page.goto("/servicios/descontracturante");
+    await page.locator('[data-lang-link="en"]').first().click();
+    await expect(page).toHaveURL(/\/en\/services\/deep-tissue$/);
+    await expect(page.locator("html")).toHaveAttribute("lang", "en");
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Deep-tissue massage" }),
+    ).toBeVisible();
+  });
+
+  test("each page asks for the service on WhatsApp and in the form", async ({
+    page,
+  }) => {
+    await page.goto("/en/services/relaxing");
+    const quote = page.locator('[data-service-page] a[href^="https://wa.me/"]');
+    await expect(quote).toHaveAttribute("href", /Relaxing%20massage/);
+    await expect(
+      page.locator("[data-service-page] [data-contact-link]"),
+    ).toHaveAttribute("href", "/en/contact?service=relajante");
+  });
+});

@@ -102,6 +102,11 @@ describe("eventForLink", () => {
     expect(whatsappPlacement(link('<a href="https://wa.me/5281"></a>'))).toBe(
       "contact",
     );
+    expect(
+      whatsappPlacement(
+        link('<div data-service-page><a href="https://wa.me/5281"></a></div>'),
+      ),
+    ).toBe("service_page");
   });
 
   it("recognizes phone, email, social and language links", () => {

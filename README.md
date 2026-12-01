@@ -136,7 +136,7 @@ Spanish is the default and lives at `/`; English lives at `/en/`. Both languages
 
   `t("key", { name: "value" })` fills `{name}` placeholders. A missing English key falls back to Spanish and shows a warning in the console.
 
-- **Links inside the site** must go through `getLocalizedPath("/contact", lang)` so English pages stay in English. Pages whose address differs per language (such as the privacy notice) are listed in `translatedRoutes` in `src/i18n/utils.js`.
+- **Links inside the site** must go through `getLocalizedPath("/contact", lang)` so English pages stay in English. Pages whose address differs per language (such as the privacy notice and the service pages) are listed in `translatedRoutes` in `src/i18n/utils.js`.
 - **Add a new page:** create a view in `src/views/`, then a route in `src/pages/` and one in `src/pages/en/` that render it.
 - **Add a new language:** add the code to `languages` and `src/i18n/` (new JSON file with the same keys), create its routes under `src/pages/<code>/`, update the `i18n` block in `astro.config.mjs`, the language switcher, `getLangFromUrl` and `getLocalizedPath` in `src/i18n/utils.js` (the `hreflang` tags and the sitemap are built from them) and `public/_redirects`. The key-parity test should then include the new file.
 
@@ -144,7 +144,7 @@ Spanish is the default and lives at `/`; English lives at `/en/`. Both languages
 
 Content lives in `src/data/`, with texts in both languages next to each other. Each file starts with a comment that explains its format.
 
-- **Services** (`services.js`): add an object with `id`, `slug`, `icon` (a Lucide name such as `lucide:droplets`), `image` (imported from `src/assets/images/`), `durationMin` (a number or `[min, max]`) and `text.es` / `text.en` (`name`, `description`, `benefits`, `imageAlt`). The cards, the counters, the contact form options and the business structured data update by themselves.
+- **Services** (`services.js`): add an object with `id`, `slug`, `icon` (a Lucide name such as `lucide:droplets`), `image` (imported from `src/assets/images/`), `durationMin` (a number or `[min, max]`) and `text.es` / `text.en` (`name`, `description`, `benefits`, `imageAlt`). The cards, the counters, the contact form options and the business structured data update by themselves. Each service also has its own page in both languages (`/servicios/<slug>` and `/en/services/<en>`, from `src/views/ServiceView.astro`): add its addresses to `src/data/service-routes.js` (the Spanish one is the `slug`) and its longer texts to `src/data/service-details.js` (`title`, `description`, `paragraphs`, `idealFor`); a test fails until both exist. The sitemap, the language links and `/admin` pick the page up.
 - **FAQ** (`faq.js`): add `{ id, text: { es: { question, answer }, en: { question, answer } } }`. The structured data for Google updates too.
 - **Testimonials** (`testimonials.js`): add only **real** testimonials from clients who agreed, with `consent: true`, first name and initial only (for example "Ana G."). The section appears when there is at least one.
 - **Privacy notice** (`privacy.js`): edit the sections and update `privacyUpdated` with the new date.

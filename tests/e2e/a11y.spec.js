@@ -8,6 +8,8 @@ const pages = [
   "/en/contact",
   "/aviso-de-privacidad",
   "/en/privacy-notice",
+  "/servicios/prenatal",
+  "/en/services/deep-tissue",
   // Any address that does not exist shows the 404 page.
   "/no-existe",
   "/en/no-such-page",

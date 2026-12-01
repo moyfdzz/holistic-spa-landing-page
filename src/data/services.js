@@ -13,6 +13,8 @@ import moisturizingFacial from "../assets/images/ai/moisturizing-facial.webp";
 import prenatal from "../assets/images/ai/prenatal.webp";
 import craniofacial from "../assets/images/ai/craniofacial.webp";
 import reflexology from "../assets/images/ai/reflexology.webp";
+import { getLocalizedPath } from "../i18n/utils.js";
+import { serviceRoutePath, serviceRoutes } from "./service-routes.js";
 
 /**
  * @typedef {object} ServiceText
@@ -302,4 +304,32 @@ export const services = [
  */
 export function getDurationsBySlug(slug) {
   return services.find((service) => service.slug === slug)?.durations ?? [];
+}
+
+/**
+ * Address of the page of a service in a language, for example `/servicios/relajante` or
+ * `/en/services/relaxing`.
+ * @param {Service} service - The service.
+ * @param {import("../i18n/utils.js").Lang} lang - The language.
+ * @returns {string} The public path of the page.
+ */
+export function servicePagePath(service, lang) {
+  const route = serviceRoutes.find((item) => item.id === service.id);
+  if (!route)
+    throw new Error(`No page address for the service "${service.id}"`);
+  return getLocalizedPath(serviceRoutePath(route, "es"), lang);
+}
+
+/**
+ * Lists the pages of the services in a language, for `getStaticPaths`.
+ * @param {import("../i18n/utils.js").Lang} lang - The language of the address.
+ * @returns {{ params: { slug: string }, props: { service: Service } }[]} One page per service.
+ */
+export function servicePages(lang) {
+  return services.map((service) => {
+    const route = serviceRoutes.find((item) => item.id === service.id);
+    if (!route)
+      throw new Error(`No page address for the service "${service.id}"`);
+    return { params: { slug: route[lang] }, props: { service } };
+  });
 }
