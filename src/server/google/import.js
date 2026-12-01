@@ -110,7 +110,16 @@ export async function runSearchConsoleImport({
     fetchFn,
     now,
   );
-  const client = { fetchFn, token, siteUrl: config.siteUrl, sleep };
+  // Wrapped so that `client.fetchFn(...)` cannot hand the client to the `fetch` of Workers as
+  // `this`, which Workers refuses with "TypeError: Illegal invocation".
+  const client = {
+    fetchFn: /** @type {typeof fetch} */ (
+      (input, init) => fetchFn(input, init)
+    ),
+    token,
+    siteUrl: config.siteUrl,
+    sleep,
+  };
 
   let rows = 0;
   for (const day of days) {

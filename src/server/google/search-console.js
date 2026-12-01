@@ -76,8 +76,11 @@ function waitAfter(response, attempt) {
  */
 export async function querySearchAnalytics(client, body) {
   const url = `${API_BASE}/${encodeURIComponent(client.siteUrl)}/searchAnalytics/query`;
+  // Called on its own: `client.fetchFn(...)` would run the `fetch` of Workers with `client` as
+  // `this`, and Workers answers that with "TypeError: Illegal invocation".
+  const { fetchFn } = client;
   for (let attempt = 1; ; attempt += 1) {
-    const response = await client.fetchFn(url, {
+    const response = await fetchFn(url, {
       method: "POST",
       headers: {
         Authorization: `Bearer ${client.token}`,

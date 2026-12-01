@@ -117,6 +117,28 @@ describe("planDays", () => {
 });
 
 /**
+ * Wraps a fake `fetch` so that, like the `fetch` of Workers, it refuses to be called as a method
+ * of another object.
+ * @param {(url: string, init: RequestInit) => Promise<Response>} answer - What the fake answers.
+ * @returns {ReturnType<typeof vi.fn>} The fake.
+ */
+function workersFetch(answer) {
+  return vi.fn(
+    /**
+     * @this {unknown}
+     * @param {string} url - The address.
+     * @param {RequestInit} init - The request.
+     * @returns {Promise<Response>} The answer.
+     */
+    async function (url, init) {
+      if (this !== undefined && this !== globalThis)
+        throw new TypeError("Illegal invocation");
+      return answer(url, init);
+    },
+  );
+}
+
+/**
  * Builds a `fetch` that plays Google: the token address and the Search Analytics query.
  * @param {Record<string, Array<{ keys: string[], clicks: number, impressions: number, ctr: number, position: number }>>} [byDay] - The details of each day.
  * @returns {{ fetchFn: typeof fetch, calls: Array<{ url: string, body: Record<string, unknown> }> }} The fake and what it was asked.
@@ -124,7 +146,7 @@ describe("planDays", () => {
 function fakeGoogle(byDay = {}) {
   /** @type {Array<{ url: string, body: Record<string, unknown> }>} */
   const calls = [];
-  const fetchFn = vi.fn(
+  const fetchFn = workersFetch(
     async (/** @type {string} */ url, /** @type {RequestInit} */ init) => {
       if (url === TOKEN_URL) {
         calls.push({ url, body: {} });
@@ -206,7 +228,8 @@ describe("runSearchConsoleImport (in-memory Postgres)", () => {
       fetchFn: google.fetchFn,
       sleep: async () => {},
       tokenFn: async () => {
-        await google.fetchFn(TOKEN_URL, { method: "POST" });
+        const { fetchFn } = google;
+        await fetchFn(TOKEN_URL, { method: "POST" });
         return "token-de-prueba";
       },
     });
@@ -303,7 +326,7 @@ describe("runSearchConsoleImport (in-memory Postgres)", () => {
     let queries = 0;
     const fetchFn = /** @type {typeof fetch} */ (
       /** @type {unknown} */ (
-        vi.fn(async (/** @type {string} */ url) => {
+        workersFetch(async (/** @type {string} */ url) => {
           if (url === TOKEN_URL)
             return Response.json({ access_token: "token-de-prueba" });
           queries += 1;
