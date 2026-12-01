@@ -18,6 +18,7 @@ export default [
       "coverage/",
       "playwright-report/",
       "test-results/",
+      ".claude/worktrees/",
     ],
   },
 

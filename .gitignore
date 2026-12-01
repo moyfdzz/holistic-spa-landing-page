@@ -22,6 +22,7 @@ service-account*.json
 CLAUDE.local.md
 *.local.md
 .claude/settings.local.json
+.claude/worktrees/
 
 # Test output
 coverage/
