@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from "vitest";
 import {
+  BusinessProfileApiError,
   DAILY_METRICS,
   fetchDailyMetrics,
   metricsUrl,
@@ -233,5 +234,75 @@ describe("fetchDailyMetrics", () => {
     await expect(
       fetchDailyMetrics(client, "2026-12-01", "2026-12-01"),
     ).rejects.toThrow("too large");
+  });
+
+  it("leaves out the newest days Google listed with no value at all, and keeps quiet days before them", async () => {
+    const { client } = scripted([
+      answer({
+        CALL_CLICKS: [
+          point("2026-11-29", 3),
+          point("2026-11-30", 0),
+          point("2026-12-01", 0),
+          point("2026-12-02", 0),
+        ],
+        WEBSITE_CLICKS: [
+          point("2026-11-29", 0),
+          point("2026-11-30", 0),
+          point("2026-12-01", 2),
+          point("2026-12-02", 0),
+        ],
+      }),
+    ]);
+    const rows = await fetchDailyMetrics(client, "2026-11-29", "2026-12-02");
+    expect([...new Set(rows.map((row) => row.day))]).toEqual([
+      "2026-11-29",
+      "2026-11-30",
+      "2026-12-01",
+    ]);
+    expect(rows).toContainEqual({
+      day: "2026-11-30",
+      metric: "CALL_CLICKS",
+      value: 0,
+    });
+  });
+
+  it("takes a value written as a number", async () => {
+    const { client } = scripted([
+      Response.json({
+        multiDailyMetricTimeSeries: [
+          {
+            dailyMetricTimeSeries: [
+              {
+                dailyMetric: "CALL_CLICKS",
+                timeSeries: {
+                  datedValues: [
+                    { date: { year: 2026, month: 12, day: 1 }, value: 4 },
+                  ],
+                },
+              },
+            ],
+          },
+        ],
+      }),
+    ]);
+    const rows = await fetchDailyMetrics(client, "2026-12-01", "2026-12-01");
+    expect(rows).toContainEqual({
+      day: "2026-12-01",
+      metric: "CALL_CLICKS",
+      value: 4,
+    });
+  });
+
+  it("gives the status of a refusal to the caller", async () => {
+    const { client } = scripted([
+      Response.json({ error: { status: "INVALID_ARGUMENT" } }, { status: 400 }),
+    ]);
+    const error = await fetchDailyMetrics(
+      client,
+      "2025-01-01",
+      "2026-12-01",
+    ).catch((/** @type {unknown} */ caught) => caught);
+    expect(error).toBeInstanceOf(BusinessProfileApiError);
+    expect(/** @type {BusinessProfileApiError} */ (error).status).toBe(400);
   });
 });

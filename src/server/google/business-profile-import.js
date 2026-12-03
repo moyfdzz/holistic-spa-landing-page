@@ -5,7 +5,10 @@
  */
 import { addDays, dayKey } from "../analytics/visitor.js";
 import { refreshAccessToken } from "./auth.js";
-import { fetchDailyMetrics } from "./business-profile.js";
+import {
+  BusinessProfileApiError,
+  fetchDailyMetrics,
+} from "./business-profile.js";
 import {
   latestBusinessProfileDay,
   upsertBusinessProfileRows,
@@ -13,10 +16,15 @@ import {
 
 /**
  * Days of history asked for on the first run, about 18 months. Google's reference does not
- * say how far back the data goes; this stays under the 18 months that are commonly reported,
- * and the first real run confirms it (a refusal is a 400).
+ * say how far back the data goes; this stays under the 18 months that are commonly reported.
  */
 export const HISTORY_DAYS = 540;
+
+/**
+ * Shorter histories tried on the first run, one after the other, when Google refuses the range
+ * with a 400; otherwise a refused range would be asked for again, and refused, every night.
+ */
+export const SHORTER_HISTORIES = [365, 180, 90];
 
 /**
  * Days asked for again on every run, the newest ones, because Google fills a day in late. They
@@ -83,20 +91,39 @@ export async function runBusinessProfileImport({
       to: null,
     };
   const latest = await latestBusinessProfileDay(db);
-  const { from, to } = planBusinessProfileRange({
-    yesterday: addDays(dayKey(now), -1),
-    latest,
-  });
+  const yesterday = addDays(dayKey(now), -1);
+  const planned = planBusinessProfileRange({ yesterday, latest });
+  const fallbacks =
+    latest === null
+      ? SHORTER_HISTORIES.map((days) => addDays(yesterday, -(days - 1)))
+      : [];
   // Wrapped so that `client.fetchFn(...)` cannot hand the client to the `fetch` of Workers as
   // `this`, which Workers refuses with "TypeError: Illegal invocation".
   /** @type {typeof fetch} */
   const plainFetch = (input, init) => fetchFn(input, init);
   const token = await tokenFn(config.oauth, plainFetch);
-  const rows = await fetchDailyMetrics(
-    { fetchFn: plainFetch, token, locationId: config.locationId, sleep },
-    from,
-    to,
-  );
+  const client = {
+    fetchFn: plainFetch,
+    token,
+    locationId: config.locationId,
+    sleep,
+  };
+  let from = planned.from;
+  const { to } = planned;
+  /** @type {import("./business-profile.js").MetricRow[]} */
+  let rows;
+  for (;;) {
+    try {
+      rows = await fetchDailyMetrics(client, from, to);
+      break;
+    } catch (error) {
+      const next = fallbacks.shift();
+      const refused =
+        error instanceof BusinessProfileApiError && error.status === 400;
+      if (!refused || next === undefined) throw error;
+      from = next;
+    }
+  }
   const written = await upsertBusinessProfileRows(db, rows);
   return {
     skipped: false,

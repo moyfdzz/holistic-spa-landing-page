@@ -93,7 +93,7 @@ describe("readBusinessProfileConfig", () => {
     BUSINESS_PROFILE_LOCATION_ID: " 1234567890 ",
   };
 
-  it("says it is not configured and names what is missing, empty values included", () => {
+  it("says it is not configured when none of the settings is there", () => {
     expect(readBusinessProfileConfig({})).toEqual({
       configured: false,
       missing: [
@@ -103,9 +103,15 @@ describe("readBusinessProfileConfig", () => {
         "BUSINESS_PROFILE_LOCATION_ID",
       ],
     });
-    expect(
-      readBusinessProfileConfig({ ...full, GOOGLE_OAUTH_REFRESH_TOKEN: " " }),
-    ).toEqual({ configured: false, missing: ["GOOGLE_OAUTH_REFRESH_TOKEN"] });
+  });
+
+  it("fails on a half setup, naming what is missing (an empty value too) and no value", () => {
+    const run = () =>
+      readBusinessProfileConfig({ ...full, GOOGLE_OAUTH_REFRESH_TOKEN: " " });
+    expect(run).toThrow(
+      "The Business Profile import is half set up: missing GOOGLE_OAUTH_REFRESH_TOKEN",
+    );
+    expect(run).not.toThrow("secreto-de-prueba");
   });
 
   it("reads the settings, with the listing id alone or as locations/{id}", () => {

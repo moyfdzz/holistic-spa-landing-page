@@ -3,7 +3,6 @@
  * Profile Performance API. One request gives every metric for a whole range of days.
  * @module server/google/business-profile
  */
-import { addDays } from "../analytics/visitor.js";
 import { SafeError, safeWord } from "../errors.js";
 import { MAX_ATTEMPTS, waitAfter } from "./search-console.js";
 import { z } from "zod";
@@ -49,9 +48,12 @@ const answerSchema = z.object({
                           day: z.number().int(),
                         }),
                         // An int64 written as text; Google leaves it out when it is zero.
+                        // A plain number is taken too, so one odd point cannot stop the run.
                         value: z
-                          .string()
-                          .regex(/^\d{1,10}$/)
+                          .union([
+                            z.string().regex(/^\d{1,20}$/),
+                            z.number().int().nonnegative(),
+                          ])
                           .optional(),
                       }),
                     )
@@ -65,6 +67,18 @@ const answerSchema = z.object({
     )
     .optional(),
 });
+
+/** A refusal of the API, with its HTTP status so the caller can react to it. */
+export class BusinessProfileApiError extends SafeError {
+  /**
+   * @param {string} message - A message with nothing sensitive in it.
+   * @param {number} status - The HTTP status of the answer.
+   */
+  constructor(message, status) {
+    super(message);
+    this.status = status;
+  }
+}
 
 /**
  * @typedef {object} BusinessProfileClient
@@ -114,9 +128,10 @@ function toDay({ year, month, day }) {
 }
 
 /**
- * Turns an answer into one row per day and metric. Only the days the answer names are kept
- * (a day Google has not processed yet is not stored as a day of zeros); on those days, a metric
- * without a value is zero, as Google documents.
+ * Turns an answer into one row per day and metric. On a kept day, a metric without a value is
+ * zero, as Google documents. Google may also list the newest days before it has processed them,
+ * with no value at all, so the days at the end of the range where no metric has a value are
+ * left out instead of being stored as days of zeros; the next nights ask for them again.
  * @param {z.infer<typeof answerSchema>} answer - The parsed answer.
  * @param {string} from - The first day asked for.
  * @param {string} to - The last day asked for.
@@ -133,24 +148,26 @@ export function toMetricRows(answer, from, to) {
       for (const point of series.timeSeries?.datedValues ?? []) {
         const day = toDay(point.date);
         if (day < from || day > to) continue;
-        const value = Number(point.value ?? "0");
+        const values = byDay.get(day) ?? new Map();
+        byDay.set(day, values);
+        if (point.value === undefined) continue;
+        const value = Number(point.value);
         if (value > INTEGER_MAX)
           throw new SafeError("Business Profile answered a number too large");
-        const values = byDay.get(day) ?? new Map();
         values.set(series.dailyMetric, value);
-        byDay.set(day, values);
       }
     }
   }
-  /** @type {MetricRow[]} */
-  const rows = [];
-  for (let day = from; day <= to; day = addDays(day, 1)) {
-    const values = byDay.get(day);
-    if (!values) continue;
-    for (const metric of DAILY_METRICS)
-      rows.push({ day, metric, value: values.get(metric) ?? 0 });
-  }
-  return rows;
+  const days = [...byDay.keys()].sort();
+  while (days.length > 0 && byDay.get(days[days.length - 1])?.size === 0)
+    days.pop();
+  return days.flatMap((day) =>
+    DAILY_METRICS.map((metric) => ({
+      day,
+      metric,
+      value: byDay.get(day)?.get(metric) ?? 0,
+    })),
+  );
 }
 
 /**
@@ -191,12 +208,13 @@ export async function fetchDailyMetrics(client, from, to) {
     const word = safeWord(data.error?.status);
     /** @type {Record<number, string>} */
     const hints = {
-      400: ": check the range of days, Google keeps a limited history (HISTORY_DAYS)",
+      400: ": the range of days was refused",
       403: ": check that the Business Profile Performance API is enabled and that the account of the refresh token manages the listing",
       404: ": check BUSINESS_PROFILE_LOCATION_ID",
     };
-    throw new SafeError(
+    throw new BusinessProfileApiError(
       `Business Profile API answered ${response.status} (${word})${hints[response.status] ?? ""}`,
+      response.status,
     );
   }
 }

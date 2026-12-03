@@ -21,7 +21,7 @@ Queries and pages are cut at 500 and 1000 characters (`QUERY_MAX`, `PAGE_MAX`) s
 2. Any days between the last run and those, if a night was missed.
 3. The history before the oldest imported day, back to **2026-10-11** (`SEARCH_CONSOLE_START_DAY`, when the property was verified).
 
-At most 9 days per run (`MAX_DAYS_PER_RUN`). **Why 9:** a Worker on the free plan may make about 50 requests per run and each one to Google or to the database counts, and each day costs three (totals, details and one database statement), next to the ones of the analytics job. The first nights fill the history (about two or three nights), and after that a run asks for three days. Check in Cloudflare (Observability) that a run is not cut off; if the plan changes, so can the constant.
+At most 9 days per run (`MAX_DAYS_PER_RUN`). **Why 9:** a Worker on the free plan may make about 50 requests per run and each one to Google or to the database counts. Each day costs three (totals, details and one database statement), so 9 days with the sign-in and the reading of the imported range are 29, next to the 8 of the analytics job and the 4 of the Business Profile import: 41 of 50, with room for a few retries. The first nights fill the history (about two or three nights), and after that a run asks for three days. Check in Cloudflare (Observability) that a run is not cut off; if the plan changes, so can the constant.
 
 The API gives 25,000 rows per request: a day with more is read with `startRow` until a page is not full. A request that fails with 429 or a 5xx is tried again up to four times, waiting as long as Google says (`Retry-After`) or 0.5, 1 and 2 seconds, never more than 10.
 
@@ -83,10 +83,12 @@ Google counts a person once per day for the views. Left out: bookings and food o
 
 `runScheduled` runs it after the Search Console import, in its own `try`, so either can fail without skipping the other. `runBusinessProfileImport` (`src/server/google/business-profile-import.js`) makes **one request** to `fetchMultiDailyMetricsTimeSeries` for every metric and the whole range, so it costs three requests a night (the token, Google and one database statement) next to a reading of the newest imported day:
 
-1. The first run asks for the last 540 days (`HISTORY_DAYS`, about 18 months), up to yesterday.
+1. The first run asks for the last 540 days (`HISTORY_DAYS`, about 18 months), up to yesterday. If Google refuses that range with a 400, the same run tries 365, 180 and 90 days (`SHORTER_HISTORIES`), so a refused range is not asked for again every night.
 2. After that, every night asks for the last 14 days again (`RECENT_DAYS`), because Google fills a day in late, or from the newest imported day if more nights were missed.
 
-Only the days that Google names in its answer are stored, so a day Google has not processed yet is not saved as a day of zeros; on those days a metric without a value is zero, because Google leaves the value out when it is zero. A rerun writes the same rows (upsert by day and metric). Retries after 429 and 5xx are the same as for Search Console.
+Google leaves the value out when it is zero, so on a stored day a metric without a value is zero. Google may also list the newest days before it has processed them, with no value at all: the days at the end of the range where no metric has a value are not stored, so they are not saved as days of zeros, and the next nights ask for them again. A quiet day in the middle of the range is stored as zeros. A rerun writes the same rows (upsert by day and metric). Retries after 429 and 5xx are the same as for Search Console.
+
+**CPU time:** reading a 540-day answer took about 25 ms on a cold start on the owner's computer (2026-12-03), of which about 20 ms is the same with only 104 days, so cutting the history into smaller pieces would not help. Check the CPU time of the first run in Cloudflare (Observability).
 
 **Not stated in Google's reference (read 2026-12-03)** and to check on the first real run: how far back the data goes (540 days is under the 18 months that are commonly reported; a 400 would mean it is too far), how many days late a day is complete, and whether the API takes the range parameters as `start_date` (Google's example, used here) or `startDate`. Sources: the reference pages of [`fetchMultiDailyMetricsTimeSeries`](https://developers.google.com/my-business/reference/performance/rest/v1/locations/fetchMultiDailyMetricsTimeSeries), [`DailyMetric`](https://developers.google.com/my-business/reference/performance/rest/v1/DailyMetric), [`TimeSeries`](https://developers.google.com/my-business/reference/performance/rest/v1/TimeSeries) and the [limits](https://developers.google.com/my-business/content/limits).
 
@@ -107,11 +109,11 @@ First, the production database needs the migration `drizzle/0005_business_profil
 5. In the same Playground, find the listing id: `GET https://mybusinessaccountmanagement.googleapis.com/v1/accounts`, then `GET https://mybusinessbusinessinformation.googleapis.com/v1/{account name}/locations?readMask=name,title`. The `name` of the listing is `locations/{id}`.
 6. In Cloudflare, Worker `holistic-spa-landing-page`, **Settings, Variables and Secrets**, as **Runtime** variables: `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET` and `GOOGLE_OAUTH_REFRESH_TOKEN` (secrets), and `BUSINESS_PROFILE_LOCATION_ID` (the digits, or `locations/{id}`).
 
-Until all four exist the import is skipped and the log says so (`business profile import finished: {"skipped":true,"reason":"not configured (missing ...)"}`).
+Until the four exist the import is skipped and the log says so (`business profile import finished: {"skipped":true,"reason":"not configured (missing ...)"}`). With only some of them the run fails and the log names the missing ones (`half set up`), so the mistake shows in Cloudflare.
 
 ### Errors
 
 - `Google refused the refresh token sign-in (400, invalid_grant)`: the refresh token expired (consent screen in Testing) or was revoked; get a new one (step 4).
 - `403`: the Performance API is not enabled, or the account of the refresh token does not manage the listing.
 - `404`: `BUSINESS_PROFILE_LOCATION_ID` is not the listing.
-- `400`: the range of days was refused; see "Not stated" above.
+- `400`: the range of days was refused even with 90 days; see "Not stated" above.

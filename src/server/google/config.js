@@ -69,7 +69,12 @@ export function readBusinessProfileConfig(env) {
     if (typeof value !== "string" || value.trim() === "") missing.push(name);
     else values[name] = value.trim();
   }
-  if (missing.length > 0) return { configured: false, missing };
+  if (missing.length === names.length) return { configured: false, missing };
+  // Some but not all: a mistake of the setup, so the run fails and Cloudflare shows it.
+  if (missing.length > 0)
+    throw new SafeError(
+      `The Business Profile import is half set up: missing ${missing.join(", ")}`,
+    );
   // Accept the id alone or as Google writes the resource, `locations/123`.
   const locationId = values.BUSINESS_PROFILE_LOCATION_ID.replace(
     /^locations\//,

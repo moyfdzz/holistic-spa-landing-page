@@ -11,6 +11,7 @@ import {
   planBusinessProfileRange,
   RECENT_DAYS,
   runBusinessProfileImport,
+  SHORTER_HISTORIES,
 } from "./business-profile-import.js";
 import { DAILY_METRICS } from "./business-profile.js";
 import { latestBusinessProfileDay } from "./store.js";
@@ -55,9 +56,10 @@ describe("planBusinessProfileRange", () => {
  * A fake Business Profile API: answers every day of the range asked for, up to `lastDay`, with
  * one call a day; it refuses to be called as a method of another object, like Workers.
  * @param {string} lastDay - The newest day Google has processed.
+ * @param {string} [oldestDay] - The oldest day Google accepts; an older range is refused (400).
  * @returns {{ fetchFn: typeof fetch, urls: string[] }} The fake and the addresses asked for.
  */
-function fakeGoogle(lastDay) {
+function fakeGoogle(lastDay, oldestDay = "2000-01-01") {
   /** @type {string[]} */
   const urls = [];
   const fetchFn = vi.fn(
@@ -69,7 +71,6 @@ function fakeGoogle(lastDay) {
     async function (url) {
       if (this !== undefined && this !== globalThis)
         throw new TypeError("Illegal invocation");
-      urls.push(url);
       const params = new URL(url).searchParams;
       const day = (/** @type {string} */ name) =>
         [
@@ -77,6 +78,12 @@ function fakeGoogle(lastDay) {
           params.get(`dailyRange.${name}.month`)?.padStart(2, "0"),
           params.get(`dailyRange.${name}.day`)?.padStart(2, "0"),
         ].join("-");
+      urls.push(url);
+      if (day("start_date") < oldestDay)
+        return Response.json(
+          { error: { status: "INVALID_ARGUMENT" } },
+          { status: 400 },
+        );
       const datedValues = [];
       for (let d = day("start_date"); d <= day("end_date"); d = addDays(d, 1)) {
         if (d > lastDay) break;
@@ -185,5 +192,26 @@ describe("runBusinessProfileImport (in-memory Postgres)", () => {
     expect(summary.days).toBe(RECENT_DAYS - 1);
     const after = await db.select().from(businessProfileDaily);
     expect(after).toHaveLength(before.length);
+  });
+
+  it("tries shorter histories on the first run when Google refuses the range", async () => {
+    const google = fakeGoogle("2026-12-02", "2026-03-01");
+    const summary = await run(new Date("2026-12-03T07:30:00Z"), google);
+    // 540 and 365 days are refused; 180 days start after 2026-03-01.
+    expect(google.urls).toHaveLength(3);
+    expect(summary).toMatchObject({
+      skipped: false,
+      days: SHORTER_HISTORIES[1],
+      from: addDays("2026-12-02", -(SHORTER_HISTORIES[1] - 1)),
+    });
+  });
+
+  it("fails, without shortening, when a later run is refused", async () => {
+    await run(new Date("2026-12-03T07:30:00Z"), fakeGoogle("2026-12-02"));
+    const google = fakeGoogle("2026-12-03", "2026-12-31");
+    await expect(run(new Date("2026-12-04T07:30:00Z"), google)).rejects.toThrow(
+      "Business Profile API answered 400",
+    );
+    expect(google.urls).toHaveLength(1);
   });
 });
