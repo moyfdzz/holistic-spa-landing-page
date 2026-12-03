@@ -6,7 +6,11 @@ import { runDailyJob } from "../analytics/jobs.js";
 import { createDb } from "../db/client.js";
 import { describeError, SafeError } from "../errors.js";
 import { parseServerEnv } from "../env.js";
-import { readSearchConsoleConfig } from "../google/config.js";
+import { runBusinessProfileImport } from "../google/business-profile-import.js";
+import {
+  readBusinessProfileConfig,
+  readSearchConsoleConfig,
+} from "../google/config.js";
 import { runSearchConsoleImport } from "../google/import.js";
 
 /**
@@ -43,6 +47,19 @@ export async function runScheduled(controller, env) {
     console.log("search console import finished:", JSON.stringify(summary));
   } catch (error) {
     console.error("search console import failed:", describeError(error));
+    failures.push(error);
+  }
+
+  try {
+    if (!db) throw new SafeError("no database to import into");
+    const summary = await runBusinessProfileImport({
+      db,
+      config: readBusinessProfileConfig(env),
+      now,
+    });
+    console.log("business profile import finished:", JSON.stringify(summary));
+  } catch (error) {
+    console.error("business profile import failed:", describeError(error));
     failures.push(error);
   }
 

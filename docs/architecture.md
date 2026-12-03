@@ -2,7 +2,7 @@
 
 One Astro project, deployed as one Cloudflare Worker. Public pages are static files; the server parts are on-demand routes in the same Worker. Decisions and rejected alternatives are in [adr/](adr/README.md).
 
-The public site, the analytics collector, its daily job and the `/admin` area are built and deployed. The Google data is not complete: the Search Console import runs every night in production since 2026-12-01, the `/admin` Google page shows it (REL-52), and the Business Profile import is not built (REL-51, see [google-data.md](google-data.md)). Clients contact the business on WhatsApp, by phone, by email or with the contact form; there is no website chat.
+The public site, the analytics collector, its daily job and the `/admin` area are built and deployed. The Google data is not complete: the Search Console import runs every night in production since 2026-12-01, the `/admin` Google page shows it (REL-52), and the Business Profile import is built but waits for its Google settings (REL-51; its `/admin` section is REL-73, see [google-data.md](google-data.md)). Clients contact the business on WhatsApp, by phone, by email or with the contact form; there is no website chat.
 
 ## Analytics (REL-49, REL-50, REL-51, REL-52)
 

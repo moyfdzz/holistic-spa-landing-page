@@ -4,14 +4,20 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("../db/client.js", () => ({ createDb: vi.fn(() => ({ fake: "db" })) }));
 vi.mock("../analytics/jobs.js", () => ({ runDailyJob: vi.fn() }));
 vi.mock("../google/import.js", () => ({ runSearchConsoleImport: vi.fn() }));
+vi.mock("../google/business-profile-import.js", () => ({
+  runBusinessProfileImport: vi.fn(),
+}));
 
 const { runDailyJob } = await import("../analytics/jobs.js");
 const { runSearchConsoleImport } = await import("../google/import.js");
+const { runBusinessProfileImport } =
+  await import("../google/business-profile-import.js");
 const { runScheduled } = await import("./scheduled.js");
 const { SafeError } = await import("../errors.js");
 
 const daily = vi.mocked(runDailyJob);
 const google = vi.mocked(runSearchConsoleImport);
+const profile = vi.mocked(runBusinessProfileImport);
 
 // A connection string made up for the tests: nothing real.
 const env = { DATABASE_URL: "postgres://usuario:clave@localhost/prueba" };
@@ -24,6 +30,13 @@ describe("runScheduled", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     daily.mockResolvedValue({ days: {}, saltsDeleted: 0, eventsDeleted: 0 });
     google.mockResolvedValue({
+      skipped: true,
+      days: 0,
+      rows: 0,
+      from: null,
+      to: null,
+    });
+    profile.mockResolvedValue({
       skipped: true,
       days: 0,
       rows: 0,
@@ -119,5 +132,40 @@ describe("runScheduled", () => {
   it("does not try the import without a database, and fails", async () => {
     await expect(runScheduled(controller, {})).rejects.toThrow("DATABASE_URL");
     expect(google).not.toHaveBeenCalled();
+  });
+
+  it("runs the Business Profile import too, with its settings, after Search Console", async () => {
+    await runScheduled(controller, {
+      ...env,
+      GOOGLE_OAUTH_CLIENT_ID: "cliente",
+      GOOGLE_OAUTH_CLIENT_SECRET: "secreto-de-prueba",
+      GOOGLE_OAUTH_REFRESH_TOKEN: "token-de-prueba",
+      BUSINESS_PROFILE_LOCATION_ID: "1234567890",
+    });
+    expect(profile.mock.calls[0][0]).toMatchObject({
+      db: { fake: "db" },
+      now: new Date("2026-10-30T07:30:00Z"),
+      config: { configured: true, locationId: "1234567890" },
+    });
+    const logged = JSON.stringify(vi.mocked(console.log).mock.calls);
+    expect(logged).toContain("business profile import finished");
+    expect(logged).not.toContain("secreto-de-prueba");
+  });
+
+  it("still runs the Business Profile import when Search Console fails, and the other way round", async () => {
+    google.mockRejectedValueOnce(new Error("search console broke"));
+    await expect(runScheduled(controller, env)).rejects.toThrow(
+      "search console broke",
+    );
+    expect(profile).toHaveBeenCalledTimes(1);
+    profile.mockRejectedValueOnce(
+      new SafeError("Business Profile API answered 404 (NOT_FOUND)"),
+    );
+    await expect(runScheduled(controller, env)).rejects.toThrow("404");
+    expect(console.error).toHaveBeenLastCalledWith(
+      "business profile import failed:",
+      "SafeError: Business Profile API answered 404 (NOT_FOUND)",
+    );
+    expect(google).toHaveBeenCalledTimes(2);
   });
 });

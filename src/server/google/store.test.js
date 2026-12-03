@@ -4,8 +4,17 @@ import { PGlite } from "@electric-sql/pglite";
 import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { searchConsoleDaily, searchConsoleTotals } from "../db/schema.js";
-import { importedRange, replaceSearchConsoleDay } from "./store.js";
+import {
+  businessProfileDaily,
+  searchConsoleDaily,
+  searchConsoleTotals,
+} from "../db/schema.js";
+import {
+  importedRange,
+  latestBusinessProfileDay,
+  replaceSearchConsoleDay,
+  upsertBusinessProfileRows,
+} from "./store.js";
 
 const migrationsFolder = fileURLToPath(
   new URL("../../../drizzle", import.meta.url),
@@ -137,5 +146,39 @@ describe("Search Console store (in-memory Postgres)", () => {
       earliest: "2026-10-12",
       latest: "2026-10-28",
     });
+  });
+});
+
+describe("Business Profile store (in-memory Postgres)", () => {
+  const db = drizzle(new PGlite());
+
+  beforeAll(async () => {
+    await migrate(db, { migrationsFolder });
+  });
+
+  beforeEach(async () => {
+    await db.delete(businessProfileDaily);
+  });
+
+  it("writes rows, replaces a number Google changed, and tells the newest day", async () => {
+    expect(await latestBusinessProfileDay(db)).toBeNull();
+    expect(await upsertBusinessProfileRows(db, [])).toBe(0);
+    const written = await upsertBusinessProfileRows(db, [
+      { day: "2026-12-01", metric: "CALL_CLICKS", value: 1 },
+      { day: "2026-12-02", metric: "CALL_CLICKS", value: 0 },
+      { day: "2026-12-02", metric: "WEBSITE_CLICKS", value: 4 },
+    ]);
+    expect(written).toBe(3);
+    await upsertBusinessProfileRows(db, [
+      { day: "2026-12-02", metric: "CALL_CLICKS", value: 2 },
+    ]);
+    const rows = await db.select().from(businessProfileDaily);
+    expect(rows).toHaveLength(3);
+    expect(rows).toContainEqual({
+      day: "2026-12-02",
+      metric: "CALL_CLICKS",
+      value: 2,
+    });
+    expect(await latestBusinessProfileDay(db)).toBe("2026-12-02");
   });
 });

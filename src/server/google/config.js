@@ -40,3 +40,53 @@ export function readSearchConsoleConfig(env) {
     siteUrl: String(siteUrl).trim(),
   };
 }
+
+/** A listing id: digits, as Google writes it in `locations/{id}`. */
+const LOCATION_ID = /^\d{1,30}$/;
+
+/**
+ * @typedef {{ configured: false, missing: string[] } | { configured: true, oauth: import("./auth.js").OAuthClient, locationId: string }} BusinessProfileConfig
+ */
+
+/**
+ * Reads the settings of the Business Profile import.
+ * @param {Record<string, unknown>} env - The bindings of the Worker.
+ * @returns {BusinessProfileConfig} The settings, or the names of what is missing.
+ * @throws {Error} When a setting is there but wrong, naming it and never giving its value.
+ */
+export function readBusinessProfileConfig(env) {
+  const names = /** @type {const} */ ([
+    "GOOGLE_OAUTH_CLIENT_ID",
+    "GOOGLE_OAUTH_CLIENT_SECRET",
+    "GOOGLE_OAUTH_REFRESH_TOKEN",
+    "BUSINESS_PROFILE_LOCATION_ID",
+  ]);
+  /** @type {Record<string, string>} */
+  const values = {};
+  const missing = [];
+  for (const name of names) {
+    const value = env[name];
+    if (typeof value !== "string" || value.trim() === "") missing.push(name);
+    else values[name] = value.trim();
+  }
+  if (missing.length > 0) return { configured: false, missing };
+  // Accept the id alone or as Google writes the resource, `locations/123`.
+  const locationId = values.BUSINESS_PROFILE_LOCATION_ID.replace(
+    /^locations\//,
+    "",
+  );
+  if (!LOCATION_ID.test(locationId)) {
+    throw new SafeError(
+      "BUSINESS_PROFILE_LOCATION_ID is not a listing id: use the digits of locations/{id}",
+    );
+  }
+  return {
+    configured: true,
+    oauth: {
+      clientId: values.GOOGLE_OAUTH_CLIENT_ID,
+      clientSecret: values.GOOGLE_OAUTH_CLIENT_SECRET,
+      refreshToken: values.GOOGLE_OAUTH_REFRESH_TOKEN,
+    },
+    locationId,
+  };
+}
