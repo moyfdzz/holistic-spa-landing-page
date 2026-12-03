@@ -148,3 +148,45 @@ export async function getAccessToken(account, scope, fetchFn, now) {
   }
   return data.access_token;
 }
+
+/**
+ * @typedef {object} OAuthClient
+ * @property {string} clientId - The OAuth client of the Google Cloud project.
+ * @property {string} clientSecret - Its secret.
+ * @property {string} refreshToken - The refresh token the owner granted for the listing.
+ */
+
+/**
+ * Gets an access token with a refresh token (OAuth 2.0 consent of an account that manages the
+ * Business Profile; a service account cannot be a manager of a listing).
+ * @param {OAuthClient} oauth - The client and the refresh token.
+ * @param {typeof fetch} fetchFn - `fetch`, or a fake in tests.
+ * @returns {Promise<string>} The access token. Never log it.
+ * @throws {Error} When Google refuses, with the status and Google's error code but not the body.
+ */
+export async function refreshAccessToken(oauth, fetchFn) {
+  const response = await fetchFn(TOKEN_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
+      grant_type: "refresh_token",
+      client_id: oauth.clientId,
+      client_secret: oauth.clientSecret,
+      refresh_token: oauth.refreshToken,
+    }).toString(),
+  });
+  /** @type {{ access_token?: unknown, error?: unknown }} */
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok || typeof data.access_token !== "string") {
+    const code = safeWord(data.error);
+    // A consent screen left in "Testing" expires refresh tokens after 7 days.
+    const hint =
+      code === "invalid_grant"
+        ? ": the refresh token expired or was revoked, get a new one"
+        : "";
+    throw new SafeError(
+      `Google refused the refresh token sign-in (${response.status}, ${code})${hint}`,
+    );
+  }
+  return data.access_token;
+}

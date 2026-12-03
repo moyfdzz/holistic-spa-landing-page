@@ -5,6 +5,7 @@ import {
   createSignedJwt,
   getAccessToken,
   parseServiceAccount,
+  refreshAccessToken,
   SEARCH_CONSOLE_SCOPE,
   TOKEN_URL,
 } from "./auth.js";
@@ -226,6 +227,70 @@ describe("getAccessToken", () => {
         SEARCH_CONSOLE_SCOPE,
         /** @type {typeof fetch} */ (/** @type {unknown} */ (fetchFn)),
         now,
+      ),
+    ).rejects.toThrow("(200, unknown)");
+  });
+});
+
+describe("refreshAccessToken", () => {
+  // Made-up values: nothing real.
+  const oauth = {
+    clientId: "cliente-de-prueba.apps.googleusercontent.com",
+    clientSecret: "secreto-de-prueba",
+    refreshToken: "token-de-actualizacion-de-prueba",
+  };
+
+  it("sends the refresh token to Google's token address and gives the access token back", async () => {
+    const fetchFn = vi.fn(async () =>
+      Response.json({ access_token: "token-de-prueba", expires_in: 3599 }),
+    );
+    const token = await refreshAccessToken(
+      oauth,
+      /** @type {typeof fetch} */ (/** @type {unknown} */ (fetchFn)),
+    );
+    expect(token).toBe("token-de-prueba");
+    const [url, init] = /** @type {[string, RequestInit]} */ (
+      /** @type {unknown} */ (fetchFn.mock.calls[0])
+    );
+    expect(url).toBe(TOKEN_URL);
+    expect(init.method).toBe("POST");
+    const body = new URLSearchParams(String(init.body));
+    expect(Object.fromEntries(body)).toEqual({
+      grant_type: "refresh_token",
+      client_id: oauth.clientId,
+      client_secret: oauth.clientSecret,
+      refresh_token: oauth.refreshToken,
+    });
+  });
+
+  it("says when the refresh token expired, without the body or the secrets", async () => {
+    const fetchFn = vi.fn(async () =>
+      Response.json(
+        { error: "invalid_grant", error_description: "secreto del cuerpo" },
+        { status: 400 },
+      ),
+    );
+    const error = await refreshAccessToken(
+      oauth,
+      /** @type {typeof fetch} */ (/** @type {unknown} */ (fetchFn)),
+    ).catch((/** @type {unknown} */ caught) => caught);
+    expect(String(error)).toContain(
+      "Google refused the refresh token sign-in (400, invalid_grant): the refresh token expired or was revoked",
+    );
+    for (const secret of [
+      "secreto del cuerpo",
+      oauth.clientSecret,
+      oauth.refreshToken,
+    ])
+      expect(String(error)).not.toContain(secret);
+  });
+
+  it("refuses an answer that has no token", async () => {
+    const fetchFn = vi.fn(async () => Response.json({}));
+    await expect(
+      refreshAccessToken(
+        oauth,
+        /** @type {typeof fetch} */ (/** @type {unknown} */ (fetchFn)),
       ),
     ).rejects.toThrow("(200, unknown)");
   });

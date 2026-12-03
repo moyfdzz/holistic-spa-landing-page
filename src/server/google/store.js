@@ -1,5 +1,5 @@
 /**
- * Reads and writes the Search Console tables.
+ * Reads and writes the tables of the Google imports (Search Console and Business Profile).
  * @module server/google/store
  */
 import { sql } from "drizzle-orm";
@@ -102,4 +102,40 @@ export async function replaceSearchConsoleDay(db, day, totals, details) {
     details: Number(row?.details ?? 0),
     removed: Number(row?.removed ?? 0),
   };
+}
+
+/**
+ * The newest day of the Business Profile that was imported.
+ * @param {Db} db - The database.
+ * @returns {Promise<string | null>} The day, or null before the first import.
+ */
+export async function latestBusinessProfileDay(db) {
+  const result = await db.execute(sql`
+    select max(day)::text as latest from business_profile_daily
+  `);
+  const latest = rowsOf(result)[0]?.latest;
+  return latest ? String(latest) : null;
+}
+
+/**
+ * Writes the Business Profile rows in a single statement: a row that exists is replaced with
+ * Google's newer number, so running it twice gives the same result.
+ * @param {Db} db - The database.
+ * @param {import("./business-profile.js").MetricRow[]} rows - One row per day and metric.
+ * @returns {Promise<number>} How many rows were written.
+ */
+export async function upsertBusinessProfileRows(db, rows) {
+  if (rows.length === 0) return 0;
+  const payload = JSON.stringify(rows);
+  const result = await db.execute(sql`
+    with written as (
+      insert into business_profile_daily (day, metric, value)
+      select day, metric, value
+      from jsonb_to_recordset(${payload}::jsonb) as t(day date, metric text, value int)
+      on conflict (day, metric) do update set value = excluded.value
+      returning 1
+    )
+    select count(*)::int as written from written
+  `);
+  return Number(rowsOf(result)[0]?.written ?? 0);
 }

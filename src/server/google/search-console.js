@@ -59,7 +59,7 @@ const answerSchema = z.object({
  * @param {number} attempt - Which try failed, from 1.
  * @returns {number} Milliseconds to wait, at most ten seconds.
  */
-function waitAfter(response, attempt) {
+export function waitAfter(response, attempt) {
   const asked = Number(response.headers.get("retry-after"));
   const seconds =
     Number.isFinite(asked) && asked > 0 ? asked : 0.5 * 2 ** (attempt - 1);
