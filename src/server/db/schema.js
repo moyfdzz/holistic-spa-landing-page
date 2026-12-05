@@ -149,3 +149,18 @@ export const searchConsoleTotals = pgTable("search_console_totals", {
   ctr: doublePrecision("ctr").notNull().default(0),
   position: doublePrecision("position").notNull().default(0),
 });
+
+/**
+ * What the Google Business Profile (the Maps listing) counted, one row per day and metric, with
+ * Google's metric names (`CALL_CLICKS`, `BUSINESS_IMPRESSIONS_MOBILE_MAPS`, ...). Every imported
+ * day has a row for each metric, zeros included.
+ */
+export const businessProfileDaily = pgTable(
+  "business_profile_daily",
+  {
+    day: date("day").notNull(),
+    metric: text("metric").notNull(),
+    value: integer("value").notNull().default(0),
+  },
+  (table) => [primaryKey({ columns: [table.day, table.metric] })],
+);

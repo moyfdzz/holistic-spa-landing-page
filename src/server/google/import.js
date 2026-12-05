@@ -18,8 +18,10 @@ export const RECENT_DAYS = 3;
 
 /**
  * Most days one run asks for. A Worker on the free plan may make 50 requests per run, and each
- * day costs three (the totals, the details and the database), next to the ones of the daily
- * job. Whatever does not fit waits for the next night.
+ * day costs three (the totals, the details and the database). With the sign-in and the reading
+ * of the imported range that is 29, next to the 8 of the daily job and the 4 of the Business
+ * Profile import: 41, which leaves room for a few retries. Whatever does not fit waits for the
+ * next night.
  */
 export const MAX_DAYS_PER_RUN = 9;
 
