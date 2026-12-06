@@ -38,6 +38,7 @@ test.describe("admin area", () => {
     for (const path of [
       "/api/admin/analytics/export?table=series&from=2026-10-29&to=2026-10-30",
       "/api/admin/google/export?table=queries&from=2026-11-01&to=2026-11-30",
+      "/api/admin/google/export?table=maps&from=2025-06-14&to=2026-11-30",
     ]) {
       const response = await request.get(path, { maxRedirects: 0 });
       expect([401, 403, 503], path).toContain(response.status());

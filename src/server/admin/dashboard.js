@@ -14,7 +14,8 @@ import { describeError } from "../errors.js";
 import { resolveRange } from "../analytics/range.js";
 import { buildOverview, readOverviewRequest } from "./overview.js";
 import { buildSite } from "./site.js";
-import { buildGoogle, readGoogleRequest } from "./google.js";
+import { buildGoogle, buildMaps, readGoogleRequest } from "./google.js";
+import { queryBusinessProfile } from "../google/business-profile-query.js";
 import { querySearchConsole } from "../google/query.js";
 
 /**
@@ -92,7 +93,8 @@ export async function loadSite(env, query, now) {
  * @typedef {object} GoogleLoad
  * @property {boolean} ok - The numbers were read.
  * @property {import("../analytics/range.js").DayRange} range - The range asked for.
- * @property {import("./google.js").GoogleOverview | null} google - The blocks of the page, or null when not read.
+ * @property {import("./google.js").GoogleOverview | null} google - The Search Console blocks, or null when not read.
+ * @property {import("./google.js").MapsOverview | null} maps - The Google Maps blocks, or null when not read.
  */
 
 /**
@@ -106,10 +108,18 @@ export async function loadGoogle(env, query, now) {
   const { range, granularity } = readGoogleRequest(query, now);
   try {
     const db = createDb(parseServerEnv(env).DATABASE_URL);
-    const result = await querySearchConsole(db, range);
-    return { ok: true, range, google: buildGoogle(result, granularity) };
+    const [searchConsole, businessProfile] = await Promise.all([
+      querySearchConsole(db, range),
+      queryBusinessProfile(db, range),
+    ]);
+    return {
+      ok: true,
+      range,
+      google: buildGoogle(searchConsole, granularity),
+      maps: buildMaps(businessProfile, granularity),
+    };
   } catch (error) {
     console.error("google page failed:", describeError(error));
-    return { ok: false, range, google: null };
+    return { ok: false, range, google: null, maps: null };
   }
 }

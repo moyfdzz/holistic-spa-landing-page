@@ -3,6 +3,7 @@
  * @module server/google/csv
  */
 import { csvCell } from "../analytics/csv.js";
+import { mapsFields } from "./business-profile-query.js";
 
 /** Marks the file as UTF-8 so Excel shows accents correctly. */
 const BOM = "\uFEFF";
@@ -41,6 +42,34 @@ export function toSearchConsoleCsv(table, rows) {
     ].join(","),
   );
   return `${BOM}${[header.join(","), ...lines].join("\r\n")}\r\n`;
+}
+
+/** Columns of the Maps table, in the order of `mapsFields`. */
+const mapsHeader = [
+  "day",
+  "views",
+  "maps_mobile",
+  "maps_desktop",
+  "search_mobile",
+  "search_desktop",
+  "calls",
+  "directions",
+  "website",
+  "messaging",
+];
+
+/**
+ * Builds the CSV of the Maps numbers, one line per day.
+ * @param {import("./business-profile-query.js").MapsDay[]} days - The days.
+ * @returns {string} The CSV, with a byte order mark, a header and `\r\n` line ends.
+ */
+export function toMapsCsv(days) {
+  const lines = days.map((day) =>
+    [day.day, ...mapsFields.map((field) => day[field])]
+      .map((value) => csvCell(value))
+      .join(","),
+  );
+  return `${BOM}${[mapsHeader.join(","), ...lines].join("\r\n")}\r\n`;
 }
 
 /**

@@ -216,6 +216,16 @@ describe("parseSearchConsoleRange", () => {
     ).toEqual({ ok: true, range: { from: "2026-10-11", to: "2026-12-01" } });
   });
 
+  it("cuts at another first day when it is given one", () => {
+    expect(
+      parseSearchConsoleRange(
+        { from: "2025-01-01", to: "2026-11-30" },
+        now,
+        "2025-06-14",
+      ),
+    ).toEqual({ ok: true, range: { from: "2025-06-14", to: "2026-11-30" } });
+  });
+
   it("refuses a range that is not made of days", () => {
     const parsed = parseSearchConsoleRange({ from: "ayer", to: "hoy" }, now);
     expect(parsed.ok).toBe(false);

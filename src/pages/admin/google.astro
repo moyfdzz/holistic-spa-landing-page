@@ -18,117 +18,204 @@ export const prerender = false;
 const refusal = refuseUnguarded(Astro.locals);
 if (refusal) return refusal;
 
-const { ok, range, google } = await loadGoogle(
+const { ok, range, google, maps } = await loadGoogle(
   env,
   Object.fromEntries(Astro.url.searchParams),
   new Date(),
 );
 const shown = google?.shown ?? null;
 // The range on screen may start before the history or end after the newest day Google gave.
-const cut =
-  shown !== null && (shown.from !== range.from || shown.to !== range.to);
+const lateEnd = shown !== null && shown.to !== range.to;
+const lateStart =
+  shown !== null && shown.from !== range.from && google?.historyComplete;
+const mapsShown = maps?.shown ?? null;
+const mapsLateEnd = mapsShown !== null && mapsShown.to !== range.to;
+const mapsLateStart = mapsShown !== null && mapsShown.from !== range.from;
 ---
 
 <AdminLayout title="Google" current="google">
   <DateRangePicker range={range} action="/admin/google" />
 
-  {!ok || !google ? (
+  {!ok || !google || !maps ? (
     <EmptyState
       title="No pudimos leer los números de Google."
       text="Intenta de nuevo en un momento. Si sigue igual, revisa los registros del Worker en Cloudflare."
     />
-  ) : google.empty || !shown ? (
-    <EmptyState
-      title="Aún no hay datos de Google en este periodo."
-      text={
-        google.through
-          ? `Google entrega cada día con dos o tres días de atraso. Hay datos del ${formatDay(google.historyFrom ?? SEARCH_CONSOLE_START_DAY, "long")} al ${formatDay(google.through, "long")}.`
-          : "Los datos de Search Console se importan cada noche; la primera importación aún no llega."
-      }
-    />
   ) : (
     <div class="blocks">
-      <p class="notice" role="note">
-        Datos de Google Search Console del {formatDay(shown.from, "long")} al{" "}
-        {formatDay(shown.to, "long")}.
-        {cut &&
-          " Google entrega cada día con dos o tres días de atraso, así que los días más recientes aún no están."}
-        {!google.historyComplete &&
-          ` El historial se está llenando poco a poco cada noche: por ahora empieza el ${formatDay(google.historyFrom ?? SEARCH_CONSOLE_START_DAY, "long")} y llegará hasta el ${formatDay(SEARCH_CONSOLE_START_DAY, "long")}.`}
-      </p>
-
-      <section class="search" aria-labelledby="search-title">
-        <h2 id="search-title">En la búsqueda de Google</h2>
-        <div class="search__tiles">
-          {google.tiles.map((tile) => (
-            <KpiTile
-              label={tile.label}
-              value={tile.value}
-              display={tile.display}
-              previous={tile.previous}
-              note={tile.note}
-              lowerIsBetter={tile.lowerIsBetter}
-            />
-          ))}
-        </div>
-      </section>
-
-      {google.clicks && google.impressions && (
+      {google.empty || !shown ? (
+        <EmptyState
+          title="Aún no hay datos de la búsqueda de Google en este periodo."
+          text={
+            google.through
+              ? `Google entrega cada día con dos o tres días de atraso. Hay datos del ${formatDay(google.historyFrom ?? SEARCH_CONSOLE_START_DAY, "long")} al ${formatDay(google.through, "long")}.`
+              : "Los datos de Search Console se importan cada noche; la primera importación aún no llega."
+          }
+        />
+      ) : (
         <>
-          <div class="chart-head">
-            <GranularityPicker
-              current={google.clicks.granularity}
-              action="/admin/google"
-              query={Astro.url.searchParams}
+          <p class="notice" role="note">
+            Datos de Google Search Console del {formatDay(shown.from, "long")}{" "}
+            al {formatDay(shown.to, "long")}.
+            {lateStart &&
+              ` Search Console empezó a contar el ${formatDay(SEARCH_CONSOLE_START_DAY, "long")}.`}
+            {lateEnd &&
+              " Google entrega cada día con dos o tres días de atraso, así que los días más recientes aún no están."}
+            {!google.historyComplete &&
+              ` El historial se está llenando poco a poco cada noche: por ahora empieza el ${formatDay(google.historyFrom ?? SEARCH_CONSOLE_START_DAY, "long")} y llegará hasta el ${formatDay(SEARCH_CONSOLE_START_DAY, "long")}.`}
+          </p>
+
+          <section class="search" aria-labelledby="search-title">
+            <h2 id="search-title">En la búsqueda de Google</h2>
+            <div class="search__tiles">
+              {google.tiles.map((tile) => (
+                <KpiTile
+                  label={tile.label}
+                  value={tile.value}
+                  display={tile.display}
+                  previous={tile.previous}
+                  note={tile.note}
+                  lowerIsBetter={tile.lowerIsBetter}
+                />
+              ))}
+            </div>
+          </section>
+
+          {google.clicks && google.impressions && (
+            <>
+              <div class="chart-head">
+                <GranularityPicker
+                  current={google.clicks.granularity}
+                  action="/admin/google"
+                  query={Astro.url.searchParams}
+                />
+              </div>
+              <VisitsChart
+                visits={google.clicks}
+                id="clicks"
+                title="Clics desde Google"
+                what="Clics"
+                unit="clics"
+                none="Nadie llegó desde Google en este periodo."
+              />
+              <VisitsChart
+                visits={google.impressions}
+                id="impressions"
+                title="Apariciones en Google"
+                what="Apariciones"
+                unit="apariciones"
+                none="El sitio no salió en Google en este periodo."
+              />
+              <a class="csv" href={googleCsvHref("series", shown)} download>
+                Descargar CSV por día
+              </a>
+            </>
+          )}
+
+          <div class="pair">
+            <BarList
+              id="queries"
+              title="Qué buscó la gente"
+              note="Búsquedas en las que salió el sitio: la barra son las veces que apareció. Google oculta las búsquedas muy poco comunes, así que estas suman menos que el total."
+              rows={google.queries}
+              head={["Búsqueda", "Apariciones", "Clics", "Posición"]}
+              csv={googleCsvHref("queries", shown)}
+              empty="Google aún no reporta búsquedas en este periodo."
+            />
+            <BarList
+              id="google-pages"
+              title="Páginas que muestra Google"
+              note="Páginas del sitio que salieron en los resultados."
+              rows={google.pages}
+              head={["Página", "Apariciones", "Clics", "Posición"]}
+              csv={googleCsvHref("pages", shown)}
+              empty="Google aún no reporta páginas en este periodo."
             />
           </div>
-          <VisitsChart
-            visits={google.clicks}
-            id="clicks"
-            title="Clics desde Google"
-            what="Clics"
-            unit="clics"
-            none="Nadie llegó desde Google en este periodo."
-          />
-          <VisitsChart
-            visits={google.impressions}
-            id="impressions"
-            title="Apariciones en Google"
-            what="Apariciones"
-            unit="apariciones"
-            none="El sitio no salió en Google en este periodo."
-          />
-          <a class="csv" href={googleCsvHref("series", shown)} download>
-            Descargar CSV por día
-          </a>
         </>
       )}
 
-      <div class="pair">
-        <BarList
-          id="queries"
-          title="Qué buscó la gente"
-          note="Búsquedas en las que salió el sitio: la barra son las veces que apareció. Google oculta las búsquedas muy poco comunes, así que estas suman menos que el total."
-          rows={google.queries}
-          head={["Búsqueda", "Apariciones", "Clics", "Posición"]}
-          csv={googleCsvHref("queries", shown)}
-          empty="Google aún no reporta búsquedas en este periodo."
-        />
-        <BarList
-          id="google-pages"
-          title="Páginas que muestra Google"
-          note="Páginas del sitio que salieron en los resultados."
-          rows={google.pages}
-          head={["Página", "Apariciones", "Clics", "Posición"]}
-          csv={googleCsvHref("pages", shown)}
-          empty="Google aún no reporta páginas en este periodo."
-        />
-      </div>
+      <section class="maps blocks" aria-labelledby="maps-title">
+        <h2 id="maps-title">En Google Maps</h2>
+        {maps.empty || !mapsShown ? (
+          <EmptyState
+            title="Aún no hay datos de Google Maps en este periodo."
+            text={
+              maps.through && maps.historyFrom
+                ? `Google entrega cada día con unos dos días de atraso y guarda solo unos 18 meses. Hay datos del ${formatDay(maps.historyFrom, "long")} al ${formatDay(maps.through, "long")}.`
+                : "Los datos de la ficha de Google se importan cada noche; la primera importación aún no llega."
+            }
+          />
+        ) : (
+          <>
+            <p class="notice" role="note">
+              Datos de la ficha de Google del{" "}
+              {formatDay(mapsShown.from, "long")} al{" "}
+              {formatDay(mapsShown.to, "long")}.
+              {mapsLateStart &&
+                ` Google guarda solo unos 18 meses, así que el historial empieza el ${formatDay(mapsShown.from, "long")}.`}
+              {mapsLateEnd &&
+                " Google entrega cada día con unos dos días de atraso, así que los días más recientes aún no están."}
+            </p>
 
-      <p class="aside">
-        Google Maps (vistas de la ficha, llamadas y cómo llegar) se agregará
-        aquí cuando Google apruebe el acceso a los datos de Business Profile.
-      </p>
+            <div class="search__tiles">
+              {maps.tiles.map((tile) => (
+                <KpiTile
+                  label={tile.label}
+                  value={tile.value}
+                  display={tile.display}
+                  previous={tile.previous}
+                  note={tile.note}
+                />
+              ))}
+            </div>
+
+            {maps.views && maps.actions && (
+              <>
+                <div class="chart-head">
+                  <GranularityPicker
+                    current={maps.views.granularity}
+                    action="/admin/google"
+                    query={Astro.url.searchParams}
+                  />
+                </div>
+                <VisitsChart
+                  visits={maps.views}
+                  id="maps-views"
+                  title="Vistas de la ficha"
+                  what="Vistas"
+                  unit="vistas"
+                  none="La ficha no salió en Google en este periodo."
+                />
+                <VisitsChart
+                  visits={maps.actions}
+                  id="maps-actions"
+                  title="Acciones en la ficha"
+                  what="Acciones"
+                  unit="acciones"
+                  none="Nadie llamó, pidió la ruta ni abrió el sitio desde la ficha en este periodo."
+                />
+                <p class="aside">
+                  Acciones son llamadas, rutas pedidas y clics al sitio web,
+                  juntos.
+                </p>
+                <a class="csv" href={googleCsvHref("maps", mapsShown)} download>
+                  Descargar CSV por día
+                </a>
+              </>
+            )}
+
+            <BarList
+              id="maps-places"
+              title="Dónde vieron la ficha"
+              note="Google Maps o la búsqueda de Google, en celular o en computadora."
+              rows={maps.places}
+              head={["Dónde", "Vistas", "Parte de las vistas"]}
+              empty="Google aún no reporta vistas de la ficha en este periodo."
+            />
+          </>
+        )}
+      </section>
     </div>
   )}
 </AdminLayout>
@@ -146,9 +233,16 @@ const cut =
     border-radius: var(--radius-md);
     font-size: var(--text-sm);
   }
-  .search h2 {
-    margin: 0 0 var(--space-3);
+  .search h2,
+  .maps h2 {
+    margin: 0;
     font-size: var(--text-lg);
+  }
+  .search h2 {
+    margin-bottom: var(--space-3);
+  }
+  .maps {
+    margin-top: var(--space-4);
   }
   .search__tiles {
     display: grid;

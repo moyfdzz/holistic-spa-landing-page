@@ -235,12 +235,17 @@ export async function readSearchConsoleTable(db, range, table) {
 /**
  * Validates the range of a CSV download and puts it in order, like the site's export does:
  * `from` and `to` are swapped when reversed, `to` is cut at today and `from` at the first day
- * of Search Console.
+ * of the data.
  * @param {unknown} params - The query string as an object.
  * @param {Date} now - The current time.
+ * @param {string} [firstDay] - First day of the data: Search Console by default.
  * @returns {{ ok: true, range: { from: string, to: string } } | { ok: false, error: string }} The range, or a short error.
  */
-export function parseSearchConsoleRange(params, now) {
+export function parseSearchConsoleRange(
+  params,
+  now,
+  firstDay = SEARCH_CONSOLE_START_DAY,
+) {
   const parsed = analyticsQuerySchema.safeParse(params);
   if (!parsed.success) {
     const issue = parsed.error.issues[0];
@@ -254,7 +259,7 @@ export function parseSearchConsoleRange(params, now) {
   let start = from <= to ? from : to;
   let end = from <= to ? to : from;
   if (end > today) end = today;
-  if (start < SEARCH_CONSOLE_START_DAY) start = SEARCH_CONSOLE_START_DAY;
+  if (start < firstDay) start = firstDay;
   if (start > end) start = end;
   if (daysBetween(start, end) > MAX_RANGE_DAYS)
     return {
