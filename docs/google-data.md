@@ -45,13 +45,13 @@ The Search Console pages Google documents describe OAuth 2.0 and do not mention 
 
 ### The Google page of `/admin`
 
-`/admin/google` (`src/pages/admin/google.astro`; `querySearchConsole` in `src/server/google/query.js`, `buildGoogle` in `src/server/admin/google.js`) shows the imported numbers for the range of the date picker, whose "Todo" starts on `SEARCH_CONSOLE_START_DAY` instead of the tracker's first day:
+`/admin/google` (`src/pages/admin/google.astro`; `querySearchConsole` in `src/server/google/query.js`, `buildGoogle` in `src/server/admin/google.js`) shows the imported numbers for the range of the date picker, whose "Todo" starts on the first day of the Maps history (`BUSINESS_PROFILE_START_DAY`, the oldest data of the page) instead of the tracker's first day. The Search Console part then says that Search Console started counting on `SEARCH_CONSOLE_START_DAY`:
 
 - The range is cut to the imported days, and the page says which days it shows. Google gives each day two or three days late and the history fills a few days per night, so a day that is not imported is never drawn as a day without searches.
 - Tiles: clicks, impressions, click rate and average position, from `search_console_totals` (anonymized searches included). Positions of several days are averaged weighted by impressions. For the position a lower number is better, so its tile shows a rise as bad news (`lowerIsBetter` on `KpiTile`).
 - The change against the previous period, and its dashed line on the charts, appear only when every day of that period is imported; otherwise the change would be wrong.
 - Two charts (clicks and impressions, the same component as the visits chart) and two lists from `search_console_daily`: the searches and the pages, most shown first, with clicks and position. Those rows leave out the anonymized searches, so they add up to less than the tiles.
-- `GET /api/admin/google/export?table=series|queries|pages&from&to` downloads a table whole as CSV (`src/server/google/csv.js`), with the same guard and formula protection as the analytics export.
+- `GET /api/admin/google/export?table=series|queries|pages|maps&from&to` downloads a table whole as CSV (`src/server/google/csv.js`), with the same guard and formula protection as the analytics export. `maps` is the Business Profile numbers of each day (see below).
 
 ### Errors
 
@@ -88,9 +88,9 @@ Google counts a person once per day for the views. Left out: bookings and food o
 
 Google leaves the value out when it is zero, so on a stored day a metric without a value is zero. Google may also list the newest days before it has processed them, with no value at all: the days at the end of the range where no metric has a value are not stored, so they are not saved as days of zeros, and the next nights ask for them again. A quiet day in the middle of the range is stored as zeros. A rerun writes the same rows (upsert by day and metric). Retries after 429 and 5xx are the same as for Search Console.
 
-**CPU time:** reading a 540-day answer took about 25 ms on a cold start on the owner's computer (2026-12-03), of which about 20 ms is the same with only 104 days, so cutting the history into smaller pieces would not help. Check the CPU time of the first run in Cloudflare (Observability).
+**CPU time:** reading a 540-day answer took about 25 ms on a cold start on the owner's computer (2026-12-03), of which about 20 ms is the same with only 104 days, so cutting the history into smaller pieces would not help.
 
-**Not stated in Google's reference (read 2026-12-03)** and to check on the first real run: how far back the data goes (540 days is under the 18 months that are commonly reported; a 400 would mean it is too far), how many days late a day is complete, and whether the API takes the range parameters as `start_date` (Google's example, used here) or `startDate`. Sources: the reference pages of [`fetchMultiDailyMetricsTimeSeries`](https://developers.google.com/my-business/reference/performance/rest/v1/locations/fetchMultiDailyMetricsTimeSeries), [`DailyMetric`](https://developers.google.com/my-business/reference/performance/rest/v1/DailyMetric), [`TimeSeries`](https://developers.google.com/my-business/reference/performance/rest/v1/TimeSeries) and the [limits](https://developers.google.com/my-business/content/limits).
+**The first real run (2026-12-06)** answered what Google's reference does not state (read 2026-12-03): Google accepted the whole 540 days with `start_date` (Google's example, used here) and answered 538 of them, from 2025-06-14 (8 metrics each, 4304 rows). The two newest days came back with no values, so a day is complete about two days late. The whole cron run (analytics job, Search Console and the 540-day history) used 58 ms of CPU and 16.4 s of wall time, almost all of it waiting for the network. Sources: the reference pages of [`fetchMultiDailyMetricsTimeSeries`](https://developers.google.com/my-business/reference/performance/rest/v1/locations/fetchMultiDailyMetricsTimeSeries), [`DailyMetric`](https://developers.google.com/my-business/reference/performance/rest/v1/DailyMetric), [`TimeSeries`](https://developers.google.com/my-business/reference/performance/rest/v1/TimeSeries) and the [limits](https://developers.google.com/my-business/content/limits).
 
 ### Signing in
 
@@ -105,15 +105,25 @@ First, the production database needs the migration `drizzle/0005_business_profil
 1. In Google Cloud, in the project Google approved: enable the **My Business Account Management API**, the **My Business Business Information API** and the **Business Profile Performance API**.
 2. **OAuth consent screen**: type External, publishing status **In production**.
 3. **Credentials**: an OAuth client of type Web application with `https://developers.google.com/oauthplayground` as an authorized redirect URI.
-4. In the [OAuth 2.0 Playground](https://developers.google.com/oauthplayground), with "Use your own OAuth credentials" and that client: authorize `https://www.googleapis.com/auth/business.manage` with the account that manages the listing, and exchange the code for tokens.
+4. In the [OAuth 2.0 Playground](https://developers.google.com/oauthplayground), with "Use your own OAuth credentials" and that client: authorize `https://www.googleapis.com/auth/business.manage` with the account that manages the listing, and exchange the code for tokens. If Exchange answers `invalid_grant`: open a fresh incognito window, fill in the gear (own credentials) **before** Authorize, go through the Google screens and press Exchange only once. Step 2 of the Playground collapses after the exchange; open it again to copy the refresh token.
 5. In the same Playground, find the listing id: `GET https://mybusinessaccountmanagement.googleapis.com/v1/accounts`, then `GET https://mybusinessbusinessinformation.googleapis.com/v1/{account name}/locations?readMask=name,title`. The `name` of the listing is `locations/{id}`.
 6. In Cloudflare, Worker `holistic-spa-landing-page`, **Settings, Variables and Secrets**, as **Runtime** variables: `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET` and `GOOGLE_OAUTH_REFRESH_TOKEN` (secrets), and `BUSINESS_PROFILE_LOCATION_ID` (the digits, or `locations/{id}`).
 
 Until the four exist the import is skipped and the log says so (`business profile import finished: {"skipped":true,"reason":"not configured (missing ...)"}`). With only some of them the run fails and the log names the missing ones (`half set up`), so the mistake shows in Cloudflare.
+
+### The Maps section of `/admin/google`
+
+Under the Search Console part, with its own notice, empty state and error state, so either can have data (or fail) without the other, and its own grouping of the charts (`gm` in the address; Search Console keeps `g`), because the two parts can show different days. The date picker of this page starts at `BUSINESS_PROFILE_START_DAY` and does not name a previous period: each part compares the days it shows (`queryBusinessProfile` in `src/server/google/business-profile-query.js`, `buildMaps` in `src/server/admin/google.js`):
+
+- The range is cut to the imported days, like Search Console, and the change against the previous period appears only when every day of that period is imported.
+- Tiles: views of the listing (the four kinds of impressions added up), calls, directions and website clicks. Messaging clicks are only in the CSV: Google closed the chat of the listing and clients write on WhatsApp.
+- Two charts: views, and actions (calls, directions and website clicks together); the tiles give each action.
+- A list of where the listing was seen (Maps or Search, phone or computer) with its share of the views.
+- `table=maps` of the export: every metric of each day, `from` cut at `BUSINESS_PROFILE_START_DAY`.
 
 ### Errors
 
 - `Google refused the refresh token sign-in (400, invalid_grant)`: the refresh token expired (consent screen in Testing) or was revoked; get a new one (step 4).
 - `403`: the Performance API is not enabled, or the account of the refresh token does not manage the listing.
 - `404`: `BUSINESS_PROFILE_LOCATION_ID` is not the listing.
-- `400`: the range of days was refused even with 90 days; see "Not stated" above.
+- `400`: the range of days was refused even with 90 days; on 2026-12-06 Google accepted 540 (see "The first real run" above).

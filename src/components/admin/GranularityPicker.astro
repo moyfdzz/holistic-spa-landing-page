@@ -11,19 +11,29 @@ interface Props {
   action: string;
   /** The query string of the page now, so the range stays when the grouping changes. */
   query: URLSearchParams;
+  /** Parameter of the address that holds the grouping: `g`, or another for a second picker. */
+  param?: string;
+  /** Name of the control for screen readers; two pickers on a page need different ones. */
+  label?: string;
 }
 
-const { current, action, query } = Astro.props;
+const {
+  current,
+  action,
+  query,
+  param = "g",
+  label = "Agrupar la gráfica",
+} = Astro.props;
 
 /** Address of the same page with another grouping. */
 const hrefFor = (value: string) => {
   const next = new URLSearchParams(query);
-  next.set("g", value);
+  next.set(param, value);
   return `${action}?${next.toString()}`;
 };
 ---
 
-<nav class="group" aria-label="Agrupar la gráfica">
+<nav class="group" aria-label={label}>
   <ul>
     {granularityOptions.map(([value, label]) => (
       <li>

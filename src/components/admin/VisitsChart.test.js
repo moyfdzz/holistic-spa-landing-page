@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
 import { experimental_AstroContainer as AstroContainer } from "astro/container";
+import DateRangePicker from "./DateRangePicker.astro";
 import GranularityPicker from "./GranularityPicker.astro";
 import KpiTile from "./KpiTile.astro";
 import VisitsChart from "./VisitsChart.astro";
@@ -152,6 +153,48 @@ describe("GranularityPicker", () => {
     expect(html).toContain("g=month");
     expect(html).toMatch(/href="[^"]*g=week"[^>]*aria-current="true"/);
     expect(count(html, /aria-current/g)).toBe(1);
+  });
+
+  it("can keep its grouping in another parameter, with its own name", async () => {
+    const html = await render(GranularityPicker, {
+      current: "month",
+      action: "/admin/google",
+      query: new URLSearchParams("range=all&g=day"),
+      param: "gm",
+      label: "Agrupar las gráficas de Google Maps",
+    });
+    expect(html).toContain('aria-label="Agrupar las gráficas de Google Maps"');
+    // The other section's grouping stays as it was.
+    expect(html).toMatch(/href="[^"]*g=day[^"]*gm=week"/);
+  });
+});
+
+describe("DateRangePicker", () => {
+  const range = {
+    preset: /** @type {const} */ ("all"),
+    from: "2025-06-14",
+    to: "2026-12-06",
+    previous: { from: "2023-12-21", to: "2025-06-13" },
+  };
+
+  it("lets the first day of the page be picked and names the compared period", async () => {
+    const html = await render(DateRangePicker, {
+      range,
+      action: "/admin/google",
+      min: "2025-06-14",
+    });
+    expect(html).toMatch(/name="from"[^>]*min="2025-06-14"/);
+    expect(html).toContain("Se compara con");
+  });
+
+  it("starts at the tracker's first day by default, and can leave the comparison out", async () => {
+    const html = await render(DateRangePicker, {
+      range,
+      action: "/admin",
+      comparison: false,
+    });
+    expect(html).toMatch(/name="from"[^>]*min="2026-10-29"/);
+    expect(html).not.toContain("Se compara con");
   });
 });
 

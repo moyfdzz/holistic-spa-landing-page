@@ -14,7 +14,8 @@ import { describeError } from "../errors.js";
 import { resolveRange } from "../analytics/range.js";
 import { buildOverview, readOverviewRequest } from "./overview.js";
 import { buildSite } from "./site.js";
-import { buildGoogle, readGoogleRequest } from "./google.js";
+import { buildGoogle, buildMaps, readGoogleRequest } from "./google.js";
+import { queryBusinessProfile } from "../google/business-profile-query.js";
 import { querySearchConsole } from "../google/query.js";
 
 /**
@@ -90,26 +91,46 @@ export async function loadSite(env, query, now) {
 
 /**
  * @typedef {object} GoogleLoad
- * @property {boolean} ok - The numbers were read.
  * @property {import("../analytics/range.js").DayRange} range - The range asked for.
- * @property {import("./google.js").GoogleOverview | null} google - The blocks of the page, or null when not read.
+ * @property {import("./google.js").GoogleOverview | null} google - The Search Console blocks, or null when not read.
+ * @property {import("./google.js").MapsOverview | null} maps - The Google Maps blocks, or null when not read.
  */
 
 /**
- * Loads what the Google page needs.
+ * Loads what the Google page needs. Search Console and Maps are read apart, so a failure in one
+ * still shows the other.
  * @param {Record<string, unknown>} env - The Worker's environment (it has `DATABASE_URL`).
  * @param {Record<string, string>} query - The query string of the page as an object.
  * @param {Date} now - The current time.
- * @returns {Promise<GoogleLoad>} The data, or `ok: false` with the range when it could not be read.
+ * @returns {Promise<GoogleLoad>} The data; a part that could not be read is null.
  */
 export async function loadGoogle(env, query, now) {
-  const { range, granularity } = readGoogleRequest(query, now);
+  const { range, granularity, mapsGranularity } = readGoogleRequest(query, now);
+  let db;
   try {
-    const db = createDb(parseServerEnv(env).DATABASE_URL);
-    const result = await querySearchConsole(db, range);
-    return { ok: true, range, google: buildGoogle(result, granularity) };
+    db = createDb(parseServerEnv(env).DATABASE_URL);
   } catch (error) {
     console.error("google page failed:", describeError(error));
-    return { ok: false, range, google: null };
+    return { range, google: null, maps: null };
   }
+  const [google, maps] = await Promise.all([
+    querySearchConsole(db, range).then(
+      (result) => buildGoogle(result, granularity),
+      (error) => {
+        console.error(
+          "google page search console failed:",
+          describeError(error),
+        );
+        return null;
+      },
+    ),
+    queryBusinessProfile(db, range).then(
+      (result) => buildMaps(result, mapsGranularity),
+      (error) => {
+        console.error("google page maps failed:", describeError(error));
+        return null;
+      },
+    ),
+  ]);
+  return { range, google, maps };
 }

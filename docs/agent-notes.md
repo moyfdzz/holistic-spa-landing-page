@@ -61,7 +61,8 @@ The owner speaks Spanish: reply in Spanish, in simple language, and keep code, c
 - **Never call `fetch` as a method of another object in the Worker.** `client.fetchFn(url)` runs it with `client` as `this`, and Workers throws `TypeError: Illegal invocation` (the Search Console import failed this way in production while its tests passed). Take it out first (`const { fetchFn } = client`), and make fakes refuse a foreign `this` as `search-console.test.js` does.
 - **A Google OAuth consent screen left in "Testing" expires refresh tokens after 7 days**: set it to "In production" before the owner gets the refresh token, or the nightly import fails with `invalid_grant` a week later.
 - **`public/_headers` covers static files only.** A public page that the Worker renders (the 404) sets `securityHeaders` itself.
-- **Reading the Workers logs** (Observability): search the request address in the free-text bar (for example `%61dmin`). Filtering `$workers.event.request.path` for `%` returned nothing although such requests were there. Try the search first on a request you made yourself.
+- **Reading the Workers logs** (Observability): search the request address in the free-text bar (for example `%61dmin`). Filtering `$workers.event.request.path` for `%` returned nothing although such requests were there. Try the search first on a request you made yourself. The CPU time (`$workers.cpuTimeMs`) is not on the `console.log` events: search the run's `requestId` and open the event whose message is the request or the cron (`30 7 * * *`).
+- **Local `/admin` answers 503**: there are no Clerk settings locally, so the admin pages cannot be seen in `astro preview`. Check their logic with unit tests of `src/server/admin/` and say that the page itself was not seen.
 
 ## Reporting
 

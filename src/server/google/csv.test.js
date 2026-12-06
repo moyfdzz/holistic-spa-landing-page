@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { searchConsoleCsvFilename, toSearchConsoleCsv } from "./csv.js";
+import {
+  searchConsoleCsvFilename,
+  toMapsCsv,
+  toSearchConsoleCsv,
+} from "./csv.js";
 
 describe("toSearchConsoleCsv", () => {
   it("writes a header and one line per row, with rounded ratios", () => {
@@ -30,6 +34,29 @@ describe("toSearchConsoleCsv", () => {
     ]);
     expect(csv.split("\r\n")[0]).toBe("﻿day,clicks,impressions,ctr,position");
     expect(csv).toContain("\r\n2026-11-21,0,0,0,\r\n");
+  });
+});
+
+describe("toMapsCsv", () => {
+  it("writes one line per day with every number of the listing", () => {
+    const csv = toMapsCsv([
+      {
+        day: "2026-12-01",
+        views: 49,
+        mapsMobile: 30,
+        mapsDesktop: 5,
+        searchMobile: 10,
+        searchDesktop: 4,
+        calls: 2,
+        directions: 1,
+        website: 3,
+        messaging: 0,
+      },
+    ]);
+    expect(csv).toBe(
+      "﻿day,views,maps_mobile,maps_desktop,search_mobile,search_desktop,calls,directions,website,messaging\r\n" +
+        "2026-12-01,49,30,5,10,4,2,1,3,0\r\n",
+    );
   });
 });
 

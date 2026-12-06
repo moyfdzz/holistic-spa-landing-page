@@ -1,7 +1,8 @@
 /**
- * GET /api/admin/google/export?table=series|queries|pages&from&to
- * Downloads one table of the Google page as CSV, whole. The middleware has already checked that
- * the request is from the owner.
+ * GET /api/admin/google/export?table=series|queries|pages|maps&from&to
+ * Downloads one table of the Google page as CSV, whole: the Search Console tables, or `maps`,
+ * the Google Maps listing numbers of each day. The middleware has already checked that the
+ * request is from the owner.
  */
 import { env } from "cloudflare:workers";
 import { z } from "zod";
@@ -10,7 +11,12 @@ import { createDb } from "../../../../server/db/client.js";
 import { parseServerEnv } from "../../../../server/env.js";
 import { describeError } from "../../../../server/errors.js";
 import {
+  BUSINESS_PROFILE_START_DAY,
+  readMapsDays,
+} from "../../../../server/google/business-profile-query.js";
+import {
   searchConsoleCsvFilename,
+  toMapsCsv,
   toSearchConsoleCsv,
 } from "../../../../server/google/csv.js";
 import {
@@ -21,7 +27,7 @@ import {
 
 export const prerender = false;
 
-const tableSchema = z.enum(searchConsoleTables);
+const tableSchema = z.enum([...searchConsoleTables, "maps"]);
 
 /**
  * @param {string} error - What was wrong, without details.
@@ -45,12 +51,23 @@ export async function GET({ url, locals }) {
   const params = Object.fromEntries(url.searchParams);
   const table = tableSchema.safeParse(params.table);
   if (!table.success) return fail("Invalid table", 400);
-  const parsed = parseSearchConsoleRange(params, new Date());
+  const maps = table.data === "maps";
+  const parsed = parseSearchConsoleRange(
+    params,
+    new Date(),
+    maps ? BUSINESS_PROFILE_START_DAY : undefined,
+  );
   if (!parsed.ok) return fail(parsed.error, 400);
   try {
     const db = createDb(parseServerEnv(env).DATABASE_URL);
-    const rows = await readSearchConsoleTable(db, parsed.range, table.data);
-    return new Response(toSearchConsoleCsv(table.data, rows), {
+    const csv =
+      table.data === "maps"
+        ? toMapsCsv(await readMapsDays(db, parsed.range.from, parsed.range.to))
+        : toSearchConsoleCsv(
+            table.data,
+            await readSearchConsoleTable(db, parsed.range, table.data),
+          );
+    return new Response(csv, {
       headers: {
         "Content-Type": "text/csv; charset=utf-8",
         "Content-Disposition": `attachment; filename="${searchConsoleCsvFilename(table.data, parsed.range)}"`,
