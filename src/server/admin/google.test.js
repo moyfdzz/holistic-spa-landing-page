@@ -77,6 +77,13 @@ describe("readGoogleRequest", () => {
     expect(readGoogleRequest({ g: "week" }, now).granularity).toBe("week");
     expect(readGoogleRequest({ g: "hour" }, now).granularity).toBeNull();
   });
+
+  it("reads the grouping of the Maps section apart, with gm", () => {
+    const request = readGoogleRequest({ g: "day", gm: "month" }, now);
+    expect(request.granularity).toBe("day");
+    expect(request.mapsGranularity).toBe("month");
+    expect(readGoogleRequest({ g: "day" }, now).mapsGranularity).toBeNull();
+  });
 });
 
 describe("sumByBucket", () => {

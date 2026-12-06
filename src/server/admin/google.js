@@ -18,15 +18,24 @@ import { pageName } from "./site.js";
  * Reads the address of the page.
  * @param {Record<string, string>} query - The query string as an object.
  * @param {Date} now - The current time.
- * @returns {{ range: import("../analytics/range.js").DayRange, granularity: Granularity | null }}
+ * @returns {{ range: import("../analytics/range.js").DayRange, granularity: Granularity | null, mapsGranularity: Granularity | null }}
  * The range ("Todo" starts on the first day of the Maps history, the oldest of the page) and the
- * grouping asked for with `g`, or null to pick one for the days that have data.
+ * grouping of each section, asked for with `g` (Search Console) and `gm` (Maps), or null to pick
+ * one for the days that section has: the two can show different days.
  */
 export function readGoogleRequest(query, now) {
-  const asked = granularityOptions.find(([value]) => value === query.g);
+  /**
+   * @param {string | undefined} value - The parameter.
+   * @returns {Granularity | null} The grouping, or null when it is not one.
+   */
+  const grouping = (value) => {
+    const asked = granularityOptions.find(([option]) => option === value);
+    return asked ? asked[0] : null;
+  };
   return {
     range: resolveRange(query, now, BUSINESS_PROFILE_START_DAY),
-    granularity: asked ? asked[0] : null,
+    granularity: grouping(query.g),
+    mapsGranularity: grouping(query.gm),
   };
 }
 

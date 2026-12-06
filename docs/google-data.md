@@ -113,7 +113,7 @@ Until the four exist the import is skipped and the log says so (`business profil
 
 ### The Maps section of `/admin/google`
 
-Under the Search Console part, with its own notice and empty state, so either can have data without the other (`queryBusinessProfile` in `src/server/google/business-profile-query.js`, `buildMaps` in `src/server/admin/google.js`):
+Under the Search Console part, with its own notice, empty state and error state, so either can have data (or fail) without the other, and its own grouping of the charts (`gm` in the address; Search Console keeps `g`), because the two parts can show different days. The date picker of this page starts at `BUSINESS_PROFILE_START_DAY` and does not name a previous period: each part compares the days it shows (`queryBusinessProfile` in `src/server/google/business-profile-query.js`, `buildMaps` in `src/server/admin/google.js`):
 
 - The range is cut to the imported days, like Search Console, and the change against the previous period appears only when every day of that period is imported.
 - Tiles: views of the listing (the four kinds of impressions added up), calls, directions and website clicks. Messaging clicks are only in the CSV: Google closed the chat of the listing and clients write on WhatsApp.
