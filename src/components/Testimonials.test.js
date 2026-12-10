@@ -7,25 +7,21 @@ import Testimonials from "./Testimonials.astro";
 const items = [
   {
     id: "a",
-    author: "Ana G.",
+    author: "A.",
     rating: 5,
     serviceSlug: "shiatsu",
-    date: "2026-09-01",
     originalLang: "es",
     quote: {
       es: "Excelente servicio, muy relajante.",
       en: "Excellent service, very relaxing.",
     },
-    consent: true,
   },
   {
     id: "b",
-    author: "Luis M.",
+    author: "L.",
     rating: 4,
-    date: "2026-08-01",
-    originalLang: "en",
+    originalLang: "es",
     quote: { es: "Muy puntuales.", en: "Very punctual." },
-    consent: false,
   },
 ];
 
@@ -48,19 +44,31 @@ describe("Testimonials", () => {
     expect((await render("/", [])).trim()).toBe("");
   });
 
-  it("shows only testimonials with consent, with an accessible rating", async () => {
+  it("shows the reviews in the list order, with an accessible rating", async () => {
     const html = await render("/", items);
-    expect(html).toContain("Ana G.");
-    expect(html).toContain("Excelente servicio");
     expect(html).toContain('aria-label="5 de 5 estrellas"');
-    expect(html).not.toContain("Luis M.");
+    expect(html).toContain('aria-label="4 de 5 estrellas"');
+    expect(html.indexOf("A.</strong>")).toBeGreaterThan(-1);
+    expect(html.indexOf("A.</strong>")).toBeLessThan(
+      html.indexOf("L.</strong>"),
+    );
+    expect(html.indexOf("Excelente servicio")).toBeLessThan(
+      html.indexOf("Muy puntuales"),
+    );
+    expect(html).not.toContain("Traducida");
   });
 
-  it("shows the translation and the service name on the English page", async () => {
+  it("lets keyboard users scroll the phone carousel", async () => {
+    const html = await render("/", items);
+    const scroller = html.match(/<div[^>]*testimonials__scroller[^>]*>/)?.[0];
+    expect(scroller).toContain('tabindex="0"');
+  });
+
+  it("shows the translation, its notice and the service name on the English page", async () => {
     const html = await render("/en/", items);
     expect(html).toContain("Excellent service, very relaxing.");
     expect(html).toContain('aria-label="5 out of 5 stars"');
     expect(html).toContain("Shiatsu");
-    expect(html).toContain("September 2026");
+    expect(html).toContain("Translated from Spanish");
   });
 });

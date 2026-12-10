@@ -146,7 +146,7 @@ Content lives in `src/data/`, with texts in both languages next to each other. E
 
 - **Services** (`services.js`): add an object with `id`, `slug`, `icon` (a Lucide name such as `lucide:droplets`), `image` (imported from `src/assets/images/`), `durationMin` (a number or `[min, max]`) and `text.es` / `text.en` (`name`, `description`, `benefits`, `imageAlt`). The cards, the counters, the contact form options and the business structured data update by themselves. Each service also has its own page in both languages (`/servicios/<slug>` and `/en/services/<en>`, from `src/views/ServiceView.astro`): add its addresses to `src/data/service-routes.js` (the Spanish one is the `slug`) and its longer texts to `src/data/service-details.js` (`title`, `description`, `paragraphs`, `idealFor`); a test fails until both exist. The sitemap, the language links and `/admin` pick the page up.
 - **FAQ** (`faq.js`): add `{ id, text: { es: { question, answer }, en: { question, answer } } }`. The structured data for Google updates too.
-- **Testimonials** (`testimonials.js`): add only **real** testimonials from clients who agreed, with `consent: true`, first name and initial only (for example "Ana G."). The section appears when there is at least one.
+- **Testimonials** (`testimonials.js`): add only **real** public Google reviews of the business, copied as written, with an English translation and the initial of the first name only (for example "S."). They show in the order of the list, without a date. The section appears when there is at least one.
 - **Privacy notice** (`privacy.js`): edit the sections and update `privacyUpdated` with the new date.
 
 ## Code conventions (JSDoc)

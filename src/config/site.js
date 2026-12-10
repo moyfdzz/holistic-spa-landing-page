@@ -42,7 +42,8 @@ export const site = {
     facebook: "https://www.facebook.com/masajesrelax.mty",
   },
   googleSiteVerification: "7ISuWo6e5ATpM4RIkPnfSrbDnpxiW7uxlrfE9lMC9Ss",
-  googleReviewsUrl: "",
+  googleReviewsUrl:
+    "https://www.google.com/maps/place/Masajes+Relax+Monterrey/@25.603307,-100.2604811,17z/data=!4m8!3m7!1s0x8662c1d87534afef:0xe0dc38f128e7d548!8m2!3d25.601836!4d-100.259279!9m1!1b1!16s%2Fg%2F11n55j_vlj",
   // Production address: the custom domain (REL-26), with www as the main address.
   url: "https://www.masajesrelaxmty.com",
 };

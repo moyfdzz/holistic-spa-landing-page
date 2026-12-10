@@ -18,6 +18,7 @@ The owner speaks Spanish: reply in Spanish, in simple language, and keep code, c
 - Spanish at `/`, English at `/en/`; every text exists in both languages.
 - **No website chat, no AI assistant and no Stripe deposit** (2026-11-26): clients and the owner talk on WhatsApp, which stays manual. `/admin` is for website and Google statistics ([ADR-007](adr/007-assistant-policy.md), rejected).
 - The site never shows **prices or payment details** (bank account, PayPal link); the owner sends payment details over WhatsApp once an appointment is confirmed. The service is **professional massage only**.
+- **Testimonials are the business's public Google Maps reviews** (2026-12-10, REL-22): shown without asking each client, copied as written, author as the initial of the first name only ("S."), no date. This replaces the earlier rule of each client's permission (REL-53) for public Google reviews; anything else still needs the client's permission.
 - **Squash merge only**, done by the owner; the PR title becomes the commit message.
 
 ## The flow of a ticket

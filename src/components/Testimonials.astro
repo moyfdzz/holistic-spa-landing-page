@@ -3,10 +3,7 @@ import { Icon } from "astro-icon/components";
 import Section from "./Section.astro";
 import { site } from "../config/site.js";
 import { services } from "../data/services.js";
-import {
-  getPublishedTestimonials,
-  testimonials,
-} from "../data/testimonials.js";
+import { testimonials } from "../data/testimonials.js";
 import { getLangFromUrl, useTranslations } from "../i18n/utils.js";
 
 interface Props {
@@ -17,18 +14,11 @@ interface Props {
 const { items = testimonials } = Astro.props;
 const lang = getLangFromUrl(Astro.url);
 const t = useTranslations(lang);
-const published = getPublishedTestimonials(items);
-
-const dateFormat = new Intl.DateTimeFormat(lang === "es" ? "es-MX" : "en-US", {
-  month: "long",
-  year: "numeric",
-  timeZone: "UTC",
-});
 const serviceName = (slug?: string) =>
   services.find((service) => service.slug === slug)?.text[lang].name;
 ---
 
-{published.length > 0 && (
+{items.length > 0 && (
   <Section id="testimonials" labelledby="testimonials-title">
     <div class="testimonials__head" data-reveal>
       <h2 id="testimonials-title" class="section-title">
@@ -37,14 +27,22 @@ const serviceName = (slug?: string) =>
       <p class="section-lead">{t("testimonials.lead")}</p>
     </div>
 
+    {/* On phones the cards scroll sideways and hold no link, so the region
+         itself takes focus to let keyboard users scroll it (axe:
+         scrollable-region-focusable). On wider screens the cards sit in a grid
+         and the stop does nothing; CSS cannot remove a tabindex per screen
+         size, so that extra Tab is accepted. */}
+    {/* eslint-disable astro/jsx-a11y/no-noninteractive-tabindex -- focusable scroll region, see above */}
     <div
+      tabindex="0"
       class="testimonials__scroller"
       role="region"
       aria-labelledby="testimonials-title"
       data-reveal
     >
+      {/* eslint-enable astro/jsx-a11y/no-noninteractive-tabindex */}
       <ul class="testimonials__grid">
-        {published.map((item) => (
+        {items.map((item) => (
           <li class="testimonials__item">
             <figure class="review">
               <Icon
@@ -73,14 +71,12 @@ const serviceName = (slug?: string) =>
               </blockquote>
               <figcaption class="review__author">
                 <strong>{item.author}</strong>
-                <span>
-                  {[
-                    serviceName(item.serviceSlug),
-                    dateFormat.format(new Date(`${item.date}T12:00:00Z`)),
-                  ]
-                    .filter(Boolean)
-                    .join(" · ")}
-                </span>
+                {serviceName(item.serviceSlug) && (
+                  <span>{serviceName(item.serviceSlug)}</span>
+                )}
+                {item.originalLang !== lang && (
+                  <span>{t("testimonials.translated")}</span>
+                )}
               </figcaption>
             </figure>
           </li>
