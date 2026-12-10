@@ -75,6 +75,19 @@ export const testimonials = [
   },
 ];
 
+/** Longest text, in characters, that the cards show large, as a pull quote. */
+export const SHORT_QUOTE_MAX = 120;
+
+/**
+ * Tells whether a review is short enough to show in large type, so a one-line review fills its
+ * card instead of leaving it empty.
+ * @param {string} text - The review text in the page language.
+ * @returns {boolean} True for a short review.
+ */
+export function isShortQuote(text) {
+  return text.trim().length <= SHORT_QUOTE_MAX;
+}
+
 /**
  * Checks a testimonial and describes what is wrong with it.
  * @param {Testimonial} item - The testimonial to check.
@@ -91,7 +104,13 @@ export function validateTestimonial(item) {
   if (item.originalLang !== "es" && item.originalLang !== "en") {
     problems.push('originalLang must be "es" or "en"');
   }
-  if (!item.quote.es.trim() || !item.quote.en.trim()) {
+  const { es, en } = item.quote ?? {};
+  if (
+    typeof es !== "string" ||
+    typeof en !== "string" ||
+    !es.trim() ||
+    !en.trim()
+  ) {
     problems.push("quote needs a Spanish and an English text");
   }
   return problems;

@@ -3,7 +3,7 @@ import { Icon } from "astro-icon/components";
 import Section from "./Section.astro";
 import { site } from "../config/site.js";
 import { services } from "../data/services.js";
-import { testimonials } from "../data/testimonials.js";
+import { isShortQuote, testimonials } from "../data/testimonials.js";
 import { getLangFromUrl, useTranslations } from "../i18n/utils.js";
 
 interface Props {
@@ -27,61 +27,117 @@ const serviceName = (slug?: string) =>
       <p class="section-lead">{t("testimonials.lead")}</p>
     </div>
 
-    {/* On phones the cards scroll sideways and hold no link, so the region
-         itself takes focus to let keyboard users scroll it (axe:
-         scrollable-region-focusable). On wider screens the cards sit in a grid
-         and the stop does nothing; CSS cannot remove a tabindex per screen
-         size, so that extra Tab is accepted. */}
-    {/* eslint-disable astro/jsx-a11y/no-noninteractive-tabindex -- focusable scroll region, see above */}
+    {/* A row that scrolls sideways at every size (1, 2 or 3 cards in view); the buttons move it
+        one card at a time and wrap around at the ends (src/scripts/carousel.js). */}
     <div
-      tabindex="0"
-      class="testimonials__scroller"
-      role="region"
-      aria-labelledby="testimonials-title"
+      class="testimonials__carousel"
+      data-carousel
+      data-carousel-loop
       data-reveal
     >
-      {/* eslint-enable astro/jsx-a11y/no-noninteractive-tabindex */}
-      <ul class="testimonials__grid">
-        {items.map((item) => (
-          <li class="testimonials__item">
-            <figure class="review">
-              <Icon
-                name="lucide:quote"
-                class="review__mark"
-                aria-hidden="true"
-              />
-              <div
-                class="review__stars"
-                role="img"
-                aria-label={t("testimonials.rating", { rating: item.rating })}
-              >
-                {[1, 2, 3, 4, 5].map((star) => (
+      {/* The region takes focus so keyboard users can scroll it even when no card has a
+          button (axe: scrollable-region-focusable). */}
+      {/* eslint-disable astro/jsx-a11y/no-noninteractive-tabindex -- focusable scroll region, see above */}
+      <div
+        tabindex="0"
+        class="testimonials__scroller"
+        role="region"
+        aria-labelledby="testimonials-title"
+        data-carousel-track
+      >
+        {/* eslint-enable astro/jsx-a11y/no-noninteractive-tabindex */}
+        <ul class="testimonials__grid" data-carousel-list data-read-more-group>
+          {items.map((item) => {
+            const text = item.quote[lang];
+            const textId = `review-${item.id}-text`;
+            return (
+              <li class="testimonials__item">
+                <figure
+                  class:list={[
+                    "review",
+                    { "review--short": isShortQuote(text) },
+                  ]}
+                  data-read-more
+                >
                   <Icon
-                    name="lucide:star"
-                    class:list={[
-                      "review__star",
-                      { "is-on": star <= item.rating },
-                    ]}
+                    name="lucide:quote"
+                    is:inline
+                    class="review__mark"
                     aria-hidden="true"
                   />
-                ))}
-              </div>
-              <blockquote class="review__quote" lang={lang}>
-                <p>{item.quote[lang]}</p>
-              </blockquote>
-              <figcaption class="review__author">
-                <strong>{item.author}</strong>
-                {serviceName(item.serviceSlug) && (
-                  <span>{serviceName(item.serviceSlug)}</span>
-                )}
-                {item.originalLang !== lang && (
-                  <span>{t("testimonials.translated")}</span>
-                )}
-              </figcaption>
-            </figure>
-          </li>
-        ))}
-      </ul>
+                  <div
+                    class="review__stars"
+                    role="img"
+                    aria-label={t("testimonials.rating", {
+                      rating: item.rating,
+                    })}
+                  >
+                    {[1, 2, 3, 4, 5].map((star) => (
+                      <Icon
+                        name="lucide:star"
+                        is:inline
+                        class:list={[
+                          "review__star",
+                          { "is-on": star <= item.rating },
+                        ]}
+                        aria-hidden="true"
+                      />
+                    ))}
+                  </div>
+                  <div class="review__body">
+                    <blockquote class="review__quote" lang={lang}>
+                      <p id={textId} data-read-more-text>
+                        {text}
+                      </p>
+                    </blockquote>
+                    {/* Shown by src/scripts/read-more.js only when the text is cut. */}
+                    <button
+                      type="button"
+                      class="review__toggle"
+                      aria-controls={textId}
+                      aria-expanded="false"
+                      data-read-more-toggle
+                      data-label-more={t("testimonials.readMore")}
+                      data-label-less={t("testimonials.readLess")}
+                      hidden
+                    >
+                      {t("testimonials.readMore")}
+                    </button>
+                  </div>
+                  <figcaption class="review__author">
+                    <strong>{item.author}</strong>
+                    {serviceName(item.serviceSlug) && (
+                      <span>{serviceName(item.serviceSlug)}</span>
+                    )}
+                    {item.originalLang !== lang && (
+                      <span>{t("testimonials.translated")}</span>
+                    )}
+                  </figcaption>
+                </figure>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+
+      <div class="testimonials__nav">
+        <button
+          type="button"
+          class="testimonials__arrow"
+          aria-label={t("testimonials.previous")}
+          data-carousel-prev
+        >
+          <Icon name="lucide:arrow-left" aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          class="testimonials__arrow"
+          aria-label={t("testimonials.next")}
+          data-carousel-next
+        >
+          <Icon name="lucide:arrow-right" aria-hidden="true" />
+        </button>
+      </div>
     </div>
 
     {site.googleReviewsUrl && (
@@ -98,6 +154,14 @@ const serviceName = (slug?: string) =>
   </Section>
 )}
 
+<script>
+  import { initCarousels } from "../scripts/carousel.js";
+  import { initReadMore } from "../scripts/read-more.js";
+
+  initCarousels();
+  initReadMore();
+</script>
+
 <style>
   .testimonials__head {
     display: grid;
@@ -107,7 +171,10 @@ const serviceName = (slug?: string) =>
     margin-bottom: var(--space-6);
   }
 
+  /* Phones: one card and the edge of the next, which hints that the row scrolls. */
   .testimonials__scroller {
+    --per-view: 1;
+    --gap: var(--space-4);
     margin-inline: calc(var(--space-4) * -1);
     padding-inline: var(--space-4);
     overflow-x: auto;
@@ -118,7 +185,7 @@ const serviceName = (slug?: string) =>
 
   .testimonials__grid {
     display: flex;
-    gap: var(--space-4);
+    gap: var(--gap);
     margin: 0;
     padding: var(--space-2) 0 var(--space-4);
     list-style: none;
@@ -129,9 +196,21 @@ const serviceName = (slug?: string) =>
     scroll-snap-align: start;
   }
 
+  /* Set by src/scripts/read-more.js while a review is open: the cards stop stretching to the
+     tallest one and keep the height the row had, so only the opened card grows. */
+  .testimonials__grid.has-expanded {
+    align-items: flex-start;
+  }
+
+  .testimonials__grid.has-expanded .review {
+    height: auto;
+    min-height: var(--row-height);
+  }
+
   .review {
     position: relative;
     display: grid;
+    grid-template-rows: auto 1fr auto;
     gap: var(--space-3);
     height: 100%;
     margin: 0;
@@ -151,6 +230,13 @@ const serviceName = (slug?: string) =>
     color: var(--sage-200);
   }
 
+  /* The quote mark and the stars are inline (is:inline), not from the shared icon sprite: CSS
+     cannot reach inside a sprite's <use>, and its paths say fill="none", so they would stay
+     outlines. */
+  .review :global(.review__mark *) {
+    fill: currentColor;
+  }
+
   .review__stars {
     display: flex;
     gap: 0.15rem;
@@ -168,21 +254,110 @@ const serviceName = (slug?: string) =>
     fill: currentColor;
   }
 
+  .review__body {
+    display: grid;
+    align-content: start;
+    justify-items: start;
+    gap: var(--space-2);
+  }
+
   .review__quote {
     margin: 0;
     color: var(--color-text);
     line-height: 1.6;
   }
 
+  .review__quote p {
+    margin: 0;
+  }
+
+  /* Set by src/scripts/read-more.js: long reviews show their first lines until "Read more". */
+  .review__quote :global(.is-clamped) {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 6;
+    line-clamp: 6;
+    overflow: hidden;
+  }
+
+  /* A short review is shown large, as a pull quote, centered in the card. */
+  .review--short .review__body {
+    align-content: center;
+  }
+
+  .review--short .review__quote {
+    font-family: var(--font-heading);
+    font-size: var(--text-lg);
+    line-height: 1.45;
+  }
+
+  .review__toggle {
+    min-height: 2.75rem;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--sage-700);
+    font: inherit;
+    font-size: var(--text-sm);
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+    cursor: pointer;
+  }
+
+  .review__toggle:focus-visible {
+    outline: 3px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
   .review__author {
     display: grid;
     gap: 0.15rem;
-    margin-top: auto;
     font-size: var(--text-sm);
   }
 
   .review__author span {
     color: var(--color-text-muted);
+  }
+
+  .testimonials__nav {
+    display: flex;
+    justify-content: center;
+    gap: var(--space-3);
+    margin-top: var(--space-2);
+  }
+
+  .testimonials__arrow {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border: 1px solid var(--sage-300);
+    border-radius: 50%;
+    background: var(--color-surface);
+    color: var(--sage-700);
+    cursor: pointer;
+  }
+
+  .testimonials__arrow :global(svg) {
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+
+  .testimonials__arrow:hover {
+    border-color: var(--sage-600);
+  }
+
+  .testimonials__arrow:focus-visible {
+    outline: 3px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  /* Only when every card fits and there is nothing to scroll. */
+  .testimonials__arrow[aria-disabled="true"] {
+    opacity: 0.4;
+    cursor: default;
   }
 
   .testimonials__more {
@@ -195,21 +370,31 @@ const serviceName = (slug?: string) =>
     font-weight: 700;
   }
 
+  /* Tablets: two cards in view; desktops: three. The buttons do the scrolling, so no bar. */
   @media (min-width: 48rem) {
     .testimonials__scroller {
+      --per-view: 2;
+      --gap: var(--space-5);
       margin-inline: 0;
       padding-inline: 0;
-      overflow: visible;
+      scroll-padding-inline: 0;
+      scrollbar-width: none;
     }
 
-    .testimonials__grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
-      gap: var(--space-5);
+    .testimonials__scroller::-webkit-scrollbar {
+      display: none;
     }
 
     .testimonials__item {
-      flex: none;
+      flex-basis: calc(
+        (100% - (var(--per-view) - 1) * var(--gap)) / var(--per-view)
+      );
+    }
+  }
+
+  @media (min-width: 64rem) {
+    .testimonials__scroller {
+      --per-view: 3;
     }
   }
 </style>

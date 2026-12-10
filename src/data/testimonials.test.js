@@ -1,6 +1,19 @@
 import { describe, expect, it } from "vitest";
 import { services } from "./services.js";
-import { testimonials, validateTestimonial } from "./testimonials.js";
+import {
+  isShortQuote,
+  SHORT_QUOTE_MAX,
+  testimonials,
+  validateTestimonial,
+} from "./testimonials.js";
+
+describe("isShortQuote", () => {
+  it("is true up to the limit, ignoring spaces at the ends", () => {
+    expect(isShortQuote("Excelente servicio")).toBe(true);
+    expect(isShortQuote(` ${"a".repeat(SHORT_QUOTE_MAX)} `)).toBe(true);
+    expect(isShortQuote("a".repeat(SHORT_QUOTE_MAX + 1))).toBe(false);
+  });
+});
 
 /** @type {import("./testimonials.js").Testimonial} */
 const sample = {
@@ -35,6 +48,10 @@ describe("validateTestimonial", () => {
     expect(
       validateTestimonial({ ...sample, quote: { es: "Hola", en: " " } }),
     ).not.toEqual([]);
+    const missing = /** @type {typeof sample} */ (
+      /** @type {unknown} */ ({ ...sample, quote: { es: "Hola" } })
+    );
+    expect(validateTestimonial(missing)).not.toEqual([]);
   });
 });
 
