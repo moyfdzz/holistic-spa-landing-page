@@ -940,9 +940,9 @@ test.describe("services carousel", () => {
     test.skip(!isMobile, "the buttons exist on phones only");
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/");
-    const row = page.locator("[data-carousel-track]");
-    const prev = page.locator("[data-carousel-prev]");
-    const next = page.locator("[data-carousel-next]");
+    const row = page.locator("#services [data-carousel-track]");
+    const prev = page.locator("#services [data-carousel-prev]");
+    const next = page.locator("#services [data-carousel-next]");
     await row.scrollIntoViewIfNeeded();
     await expect(prev).toHaveAttribute("aria-disabled", "true");
     await next.click();
@@ -960,7 +960,64 @@ test.describe("services carousel", () => {
   }) => {
     test.skip(isMobile, "the grid is for wide screens");
     await page.goto("/");
-    await expect(page.locator("[data-carousel-next]")).toBeHidden();
+    await expect(page.locator("#services [data-carousel-next]")).toBeHidden();
     await expect(page.locator(".services__item")).toHaveCount(10);
+  });
+});
+
+test.describe("reviews carousel", () => {
+  test("the buttons move the row and wrap around at both ends", async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/");
+    const row = page.locator("#testimonials [data-carousel-track]");
+    const prev = page.locator("#testimonials [data-carousel-prev]");
+    const next = page.locator("#testimonials [data-carousel-next]");
+    await row.scrollIntoViewIfNeeded();
+    const left = () => row.evaluate((el) => el.scrollLeft);
+    const end = await row.evaluate((el) => el.scrollWidth - el.clientWidth);
+    expect(end).toBeGreaterThan(0);
+    await expect(next).toHaveAttribute("aria-disabled", "false");
+
+    await prev.click();
+    await expect.poll(left).toBeGreaterThanOrEqual(end - 1);
+    await next.click();
+    await expect.poll(left).toBe(0);
+    await next.click();
+    await expect.poll(left).toBeGreaterThan(0);
+  });
+
+  test("a long review opens with Read more and a short one has no button", async ({
+    page,
+  }) => {
+    await page.goto("/en/");
+    const section = page.locator("#testimonials");
+    await section.scrollIntoViewIfNeeded();
+    const first = section.getByRole("button", { name: "Read more" }).first();
+    await expect(first).toBeVisible();
+    // Pin the button by the text it controls: its name changes to "Read less" once clicked.
+    const textId = await first.getAttribute("aria-controls");
+    const toggle = section.locator(`[aria-controls="${textId}"]`);
+    const text = page.locator(`#${textId}`);
+    const clamped = await text.evaluate((el) => el.clientHeight);
+    const cards = section.locator(".review");
+    const before = await cards.evaluateAll((els) =>
+      els.map((el) => el.getBoundingClientRect().height),
+    );
+    await toggle.click();
+    const after = await cards.evaluateAll((els) =>
+      els.map((el) => el.getBoundingClientRect().height),
+    );
+    // Only the opened card grows; the others keep their height.
+    expect(after.filter((h, i) => h > before[i] + 1)).toHaveLength(1);
+    await expect(toggle).toHaveAttribute("aria-expanded", "true");
+    await expect(toggle).toHaveText("Read less");
+    await expect
+      .poll(() => text.evaluate((el) => el.clientHeight))
+      .toBeGreaterThan(clamped);
+    await expect(
+      section.locator(".review--short [data-read-more-toggle]").first(),
+    ).toBeHidden();
   });
 });

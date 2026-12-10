@@ -4,12 +4,17 @@ import { initCarousels } from "./carousel.js";
 /**
  * Builds a carousel like the one of the services (a scrolling element with a list inside), with
  * fixed sizes, since jsdom does no layout.
- * @param {{ scrollLeft?: number, reduce?: boolean }} [options] - Start position and motion setting.
+ * @param {{ scrollLeft?: number, reduce?: boolean, loop?: boolean, scrollWidth?: number }} [options] - Start position, motion setting, wrap-around and row width.
  * @returns {{ track: HTMLElement, prev: HTMLButtonElement, next: HTMLButtonElement, scrollTo: import("vitest").Mock }} The parts.
  */
-function setup({ scrollLeft = 0, reduce = false } = {}) {
+function setup({
+  scrollLeft = 0,
+  reduce = false,
+  loop = false,
+  scrollWidth = 900,
+} = {}) {
   document.body.innerHTML = `
-    <div data-carousel>
+    <div data-carousel ${loop ? "data-carousel-loop" : ""}>
       <button data-carousel-prev></button>
       <button data-carousel-next></button>
       <div data-carousel-track>
@@ -19,7 +24,7 @@ function setup({ scrollLeft = 0, reduce = false } = {}) {
   const track = /** @type {HTMLElement} */ (
     document.querySelector("[data-carousel-track]")
   );
-  Object.defineProperty(track, "scrollWidth", { value: 900 });
+  Object.defineProperty(track, "scrollWidth", { value: scrollWidth });
   Object.defineProperty(track, "clientWidth", { value: 300 });
   track.scrollLeft = scrollLeft;
   const list = /** @type {HTMLElement} */ (
@@ -100,6 +105,48 @@ describe("carousel", () => {
     track.scrollLeft = 200;
     track.dispatchEvent(new Event("scroll"));
     expect(prev.getAttribute("aria-disabled")).toBe("false");
+  });
+
+  it("with loop, keeps both buttons on and wraps around at each end", () => {
+    const end = setup({ loop: true, scrollLeft: 600 });
+    expect(end.next.getAttribute("aria-disabled")).toBe("false");
+    end.next.click();
+    expect(end.scrollTo).toHaveBeenLastCalledWith({
+      left: 0,
+      behavior: "smooth",
+    });
+
+    const start = setup({ loop: true });
+    expect(start.prev.getAttribute("aria-disabled")).toBe("false");
+    start.prev.click();
+    expect(start.scrollTo).toHaveBeenLastCalledWith({
+      left: 600,
+      behavior: "smooth",
+    });
+  });
+
+  it("with loop, still moves one card at a time in the middle", () => {
+    const { next, scrollTo } = setup({ loop: true, scrollLeft: 300 });
+    next.click();
+    expect(scrollTo).toHaveBeenLastCalledWith({
+      left: 600,
+      behavior: "smooth",
+    });
+  });
+
+  it("with loop, turns both buttons off when every card fits", () => {
+    const { prev, next, scrollTo } = setup({ loop: true, scrollWidth: 300 });
+    expect(prev.getAttribute("aria-disabled")).toBe("true");
+    expect(next.getAttribute("aria-disabled")).toBe("true");
+    next.click();
+    expect(scrollTo).not.toHaveBeenCalled();
+  });
+
+  it("wires a carousel only once when several sections call it", () => {
+    const { next, scrollTo } = setup({ scrollLeft: 300 });
+    initCarousels();
+    next.click();
+    expect(scrollTo).toHaveBeenCalledTimes(1);
   });
 
   it("skips a carousel that is missing a part", () => {

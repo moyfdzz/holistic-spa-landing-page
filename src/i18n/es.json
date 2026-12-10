@@ -157,7 +157,12 @@
     "title": "Lo que dicen nuestros clientes",
     "lead": "Opiniones reales de personas que ya recibieron nuestros servicios a domicilio.",
     "rating": "{rating} de 5 estrellas",
-    "more": "Ver más reseñas en Google"
+    "more": "Ver más reseñas en Google",
+    "translated": "Traducida del inglés",
+    "readMore": "Leer más",
+    "readLess": "Leer menos",
+    "previous": "Reseña anterior",
+    "next": "Siguiente reseña"
   },
   "servicePage": {
     "breadcrumbLabel": "Ruta de navegación",
