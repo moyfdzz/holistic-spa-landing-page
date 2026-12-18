@@ -13,7 +13,7 @@ Guide for Claude Code sessions on this repository: the website of Masajes Relax 
 
 ## Commands
 
-Run these before every commit. All must pass; CI runs the same ones.
+Run the first six before every commit, and `npm run lighthouse` when the change can affect speed, layout or scripts. All must pass; CI runs the same ones. The two `db:` rows are tools, not checks.
 
 | Command                | Purpose                                            |
 | ---------------------- | -------------------------------------------------- |
