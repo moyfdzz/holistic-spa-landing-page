@@ -13,6 +13,6 @@ Rewrite `CLAUDE.local.md` (ignored by git) in the root of the main checkout with
    - **Watch out:** only things that are true today and not in `docs/agent-notes.md` (a flaky check, a ticket left open or closed by mistake, something unverified).
 3. Leave out whatever is in `docs/agent-notes.md`, in `CLAUDE.md` or in the tickets. Point to a ticket instead of copying it.
 4. **Never write a secret or personal data**: no connection string, key, token, email or client name. Names of variables only.
-5. If this session taught a lesson that will still be true in a month, do **not** put it in `CLAUDE.local.md`: tell me, and propose the line for `docs/agent-notes.md` (a change to that file goes in a PR with a ticket).
+5. If this session taught a lesson that will still be true in a month, it belongs in `docs/agent-notes.md`, not here: tell me, and propose the line (a change to that file goes in a PR with a ticket). Until that PR is opened, keep it in `CLAUDE.local.md` as one line marked "pending for the next PR".
 6. The state lives in one place only. If a memory note of Claude Code also holds the state of the day, turn it into a one-line pointer to `CLAUDE.local.md`. Only one session runs `/handoff` at a time: it rewrites the whole file.
 7. Tell me, in Spanish and in two or three lines, what the next session will find, and remind me that I can start it with "continúa".
