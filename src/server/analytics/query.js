@@ -219,12 +219,12 @@ function toMetrics(row) {
 }
 
 const sums = sql`
-  coalesce(sum(visitors), 0)::int as visitors,
-  coalesce(sum(sessions), 0)::int as sessions,
-  coalesce(sum(page_views), 0)::int as page_views,
-  coalesce(sum(events), 0)::int as events,
-  coalesce(sum(engaged_seconds), 0)::int as engaged_seconds,
-  coalesce(sum(bounces), 0)::int as bounces
+  coalesce(sum(visitors), 0) as visitors,
+  coalesce(sum(sessions), 0) as sessions,
+  coalesce(sum(page_views), 0) as page_views,
+  coalesce(sum(events), 0) as events,
+  coalesce(sum(engaged_seconds), 0) as engaged_seconds,
+  coalesce(sum(bounces), 0) as bounces
 `;
 
 /**
@@ -282,9 +282,9 @@ function changesOf(
 async function readContacts(db, from, to) {
   const result = await db.execute(sql`
     select
-      coalesce(sum(case when dimension = 'conversion' and key = 'contacted' then visitors end), 0)::int as visitors,
-      coalesce(sum(case when dimension = 'event' and key = 'form_success' then events end), 0)::int as messages,
-      coalesce(sum(case when dimension = 'event' and key = 'whatsapp_click' then events end), 0)::int as whatsapp
+      coalesce(sum(case when dimension = 'conversion' and key = 'contacted' then visitors end), 0) as visitors,
+      coalesce(sum(case when dimension = 'event' and key = 'form_success' then events end), 0) as messages,
+      coalesce(sum(case when dimension = 'event' and key = 'whatsapp_click' then events end), 0) as whatsapp
     from analytics_daily
     where day >= ${from}::date and day <= ${to}::date
   `);
@@ -305,7 +305,7 @@ async function readContacts(db, from, to) {
  */
 async function readEvents(db, from, to) {
   const result = await db.execute(sql`
-    select key, coalesce(sum(events), 0)::int as events, coalesce(sum(visitors), 0)::int as visitors
+    select key, coalesce(sum(events), 0) as events, coalesce(sum(visitors), 0) as visitors
     from analytics_daily
     where dimension = 'event' and day >= ${from}::date and day <= ${to}::date
     group by key

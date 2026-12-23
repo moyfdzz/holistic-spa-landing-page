@@ -37,9 +37,9 @@ The speed of the page (`web_vital`, see below) is measured with the browser's ow
 - the `Origin` is not the production host (previews, local runs, other sites);
 - `DNT: 1` or `Sec-GPC: 1` is sent;
 - the user agent is empty or looks like a bot;
-- the body is larger than 2 KB, or invalid (answered with an error code).
+- the body is larger than 2 KB (`413`), or invalid (`400`).
 
-It answers `204` for everything it accepts or deliberately ignores, so the tracker never learns why.
+It answers `204` for everything it accepts or deliberately ignores, so the tracker never learns why. The route only says where the database is; the answer is decided in `src/server/analytics/receive.js`, which the tests call. When storing fails it answers `500` and logs `collect failed:` with the class and the code of the error, never the event.
 
 ## Events
 
@@ -55,6 +55,18 @@ It answers `204` for everything it accepts or deliberately ignores, so the track
 | `web_vital`                                                               | Real-user speed, once per page view (see below)                                                                  |
 
 Any other event name is rejected. `props` has at most 8 keys and short values.
+
+Every number in `props` has a range, and a request with one outside it is refused (`400`, nothing stored). The limits are in `src/server/analytics/events.js`:
+
+| Number                                     | Range                |
+| ------------------------------------------ | -------------------- |
+| `seconds` of `engagement`                  | 0 to 86400 (one day) |
+| `scroll` of `engagement`                   | 0, 25, 50, 75 or 100 |
+| `lcp`, `inp`, `fcp`, `ttfb` of `web_vital` | 0 to 600000 ms       |
+| `cls` of `web_vital`                       | 0 to 100             |
+| Any other number                           | 0 to 1000000         |
+
+The daily job adds `seconds` into `integer` columns, so it also limits each stored value to the same range when it adds (`engagedSecondsOf` in `rollup.js`) and each total to what the column holds. A row stored before the limits existed is counted at its limit instead of breaking the day.
 
 `form_start` is sent once per page view, when a field of the contact form gets the focus. The form is plain HTML until its script loads, so it also counts as started if, at that moment, a field has the focus or already holds something. That includes text the browser or an extension put back or filled in by itself.
 
@@ -72,7 +84,9 @@ A Cloudflare Cron Trigger (`wrangler.jsonc`, `triggers.crons`: 07:30 UTC, which 
 2. **Salts.** It deletes the salts of earlier days, so the visitor ids of those days can no longer be recomputed.
 3. **Retention.** It deletes raw events older than 13 months (`RAW_EVENT_RETENTION_MONTHS`). The daily totals stay for good because they hold no visitor ids.
 
-It logs counts only. If it fails, the run is recorded as failed in Cloudflare (Worker, Settings, Triggers or Observability).
+**Each step runs even when another one failed** (the totals of each of the two days, the salts and the retention are four separate steps). The privacy notice promises the two deletions, so they never wait for the totals. A failed step is logged as `daily job step failed: <step>:` with the class and the code of the error, and after the last step the job fails with the names of the failed steps, so the run is recorded as failed in Cloudflare (Worker, Settings, Triggers or Observability). A day whose totals failed is tried again the next night, while it is still yesterday or the day before.
+
+It logs counts only.
 
 `analytics_daily` dimensions: `total`, `event`, `path`, `channel`, `referrer_host`, `country`, `region`, `city`, `device`, `browser`, `os`, `locale`, `section`, `service`, `faq`, `whatsapp` (by placement), `scroll` and `conversion`. `scroll` counts the page views by how far down the visitor got (the `scroll` prop of `engagement`: 0, 25, 50, 75 or 100). The `conversion` row (key `contacted`) counts the visitors of the day who contacted the business: a click to WhatsApp, phone or email, or a contact form that was sent (`CONTACT_EVENTS` in `rollup.js`). Opening the form, a social link or a language switch is not a contact. `contacted_channel` has one row per channel with the **sessions** that ended in a contact, counted for the channel the session started from, so the conversion of a source is its contacted sessions over its sessions (a session is counted once however many contacts it has). Each row has visitors, sessions, page views, events, engaged seconds and bounces (one page view and less than 10 seconds engaged). Monthly and yearly "visitors" are the sum of the daily ones: the design cannot recognize the same person on two days.
 
@@ -80,7 +94,7 @@ It logs counts only. If it fails, the run is recorded as failed in Cloudflare (W
 
 `GET /api/admin/analytics?from=YYYY-MM-DD&to=YYYY-MM-DD&granularity=day|week|month|year&compare=previous` (`src/pages/api/admin/analytics.js`, logic in `src/server/analytics/query.js`). It is behind the admin guard like every `/api/admin` route and the query is validated with Zod: a wrong one answers `400`. `from` and `to` are swapped when reversed, `to` is cut at today, `from` at the launch day, and a range is at most 1830 days.
 
-The answer has `range`, `events` (every kind of event of the range, not only the top 20 of the breakdown, which is what the funnel reads), `through` (the last day with totals), `totals`, `series` (one point per day, week starting Monday, month or year that has data), `breakdowns` (the top 20 keys of each dimension, by visitors) and `comparison` (the previous period of the same length with the change of each number, when `compare=previous`). `bounceRate` is bounces over sessions and `avgEngagedSeconds` is engaged seconds per session.
+The answer has `range`, `events` (every kind of event of the range, not only the top 20 of the breakdown, which is what the funnel reads), `through` (the last day with totals), `totals`, `series` (one point per day, week starting Monday, month or year that has data), `breakdowns` (the top 20 keys of each dimension, by visitors) and `comparison` (the previous period of the same length with the change of each number, when `compare=previous`). `bounceRate` is bounces over sessions and `avgEngagedSeconds` is engaged seconds per session. The sums of a range are not cast to `integer` in SQL (a long range can add up to more than it holds); the driver gives them as text and the code turns them into numbers.
 
 - **Today is included.** When the range ends today, a cache miss first recomputes today from the raw events with `rollupDay` (the same idempotent statement the daily job uses) and then reads the totals. That GET therefore writes today's rows; the daily job recomputes yesterday and the day before, so late events settle the day. Today is recomputed at most once a minute per Worker instance.
 - **`live`** is the count of distinct visitors with an event in the last 30 minutes, read from the raw events and never cached.
@@ -130,7 +144,7 @@ The query API returns them as `distributions` (`{ engaged_seconds: { samples, p5
 
 ## Speed of the page (Core Web Vitals)
 
-The tracker sends one `web_vital` event per page view, the first time the page is hidden (a tab switch or leaving). `props` has the measures the browser could take: `lcp`, `inp`, `fcp` and `ttfb` in milliseconds and `cls` as a score (rounded to three decimals). A browser that does not support a measure leaves it out (Safari has no LCP, INP or CLS), so each metric has its own sample count. Nothing is sent when nothing was measured, or when the visit may not be measured at all.
+The tracker sends one `web_vital` event per page view, the first time the page is hidden (a tab switch or leaving). `props` has the measures the browser could take: `lcp`, `inp`, `fcp` and `ttfb` in milliseconds and `cls` as a score (rounded to three decimals). A browser that does not support a measure leaves it out (Safari has no LCP, INP or CLS), so each metric has its own sample count. Nothing is sent when nothing was measured, or when the visit may not be measured at all. A measure above the limit of the collector (ten minutes, for example a page opened in a background tab and looked at much later) is sent at the limit, so the event is not refused and the slow load still counts in the last bucket.
 
 The daily job turns them into histograms in `analytics_distributions`, with the limit of "good" and of "poor" of each metric as bucket bounds: LCP 2500 and 4000, INP 200 and 500, CLS 0.1 and 0.25, FCP 1800 and 3000, TTFB 800 and 1800. The query API gives the median and p75 of each in `distributions`. INP follows the usual rule: the slowest interaction, ignoring one for every 50. CLS is the worst window of shifts (at most 5 seconds, less than 1 second between shifts).
 

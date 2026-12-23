@@ -184,6 +184,23 @@ describe("analytics query (in-memory Postgres)", () => {
     expect(result.through).toBe("2026-11-03");
   });
 
+  it("adds up days whose sum is larger than an integer column", async () => {
+    const most = 2147483647;
+    await db
+      .insert(analyticsDaily)
+      .values([
+        daily("2026-10-31", "total", "all", { engagedSeconds: most }),
+        daily("2026-11-04", "total", "all", { engagedSeconds: most }),
+        daily("2026-10-31", "event", "form_success", { events: most }),
+        daily("2026-11-04", "event", "form_success", { events: most }),
+      ]);
+    const result = await queryAnalytics(db, whole({ granularity: "year" }));
+    expect(result.totals.engagedSeconds).toBe(5360 + 2 * most);
+    expect(result.series[0].engagedSeconds).toBe(5360 + 2 * most);
+    expect(result.contacts.messages).toBe(2 * most);
+    expect(result.events.form_success.events).toBe(2 * most);
+  });
+
   it("returns one point per day with data, in order", async () => {
     const result = await queryAnalytics(db, whole());
     expect(result.series.map((p) => p.bucket)).toEqual([

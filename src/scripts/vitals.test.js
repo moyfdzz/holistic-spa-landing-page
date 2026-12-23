@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { watchVitals } from "./vitals.js";
+import { MAX_CLS, MAX_VITAL_MS, watchVitals } from "./vitals.js";
 
 /**
  * A fake `PerformanceObserver` that keeps the callbacks by entry type, so a test can feed entries.
@@ -53,6 +53,22 @@ describe("watchVitals", () => {
   let fake;
   beforeEach(() => {
     fake = fakeWindow();
+  });
+
+  it("reports a measure above the limit of the collector at that limit", () => {
+    const read = watchVitals(fake.win);
+    fake.emit("paint", [
+      { name: "first-contentful-paint", startTime: 900000.4 },
+    ]);
+    fake.emit("largest-contentful-paint", [{ startTime: 900000.4 }]);
+    fake.emit("layout-shift", [{ startTime: 10, value: 250 }]);
+    fake.navigation = { responseStart: 180.2 };
+    expect(read()).toEqual({
+      fcp: MAX_VITAL_MS,
+      lcp: MAX_VITAL_MS,
+      cls: MAX_CLS,
+      ttfb: 180,
+    });
   });
 
   it("measures nothing until the browser reports something", () => {

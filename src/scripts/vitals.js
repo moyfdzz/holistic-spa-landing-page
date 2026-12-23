@@ -8,6 +8,15 @@
 export const VITALS_SAMPLE_RATE = 1;
 
 /**
+ * Largest values reported: ten minutes for the measures in milliseconds and 100 for the layout
+ * shift score. The collector refuses a whole event with a number above them (the same limits are
+ * in `server/analytics/events.js`), so a slow load is sent at the limit, not lost: a page opened
+ * in a background tab paints when it is first looked at, which can be much later.
+ */
+export const MAX_VITAL_MS = 600000;
+export const MAX_CLS = 100;
+
+/**
  * @typedef {PerformanceEntry & { value?: number, hadRecentInput?: boolean, interactionId?: number }} VitalEntry
  * An entry of any of the types watched here: they share these few fields.
  */
@@ -86,7 +95,9 @@ export function watchVitals(win) {
     return Object.fromEntries(
       Object.entries(out).map(([name, value]) => [
         name,
-        name === "cls" ? Math.round(value * 1000) / 1000 : Math.round(value),
+        name === "cls"
+          ? Math.min(Math.round(value * 1000) / 1000, MAX_CLS)
+          : Math.min(Math.round(value), MAX_VITAL_MS),
       ]),
     );
   };
