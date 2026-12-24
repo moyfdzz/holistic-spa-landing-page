@@ -4,6 +4,22 @@
  */
 
 import { histogramOf, vitalMetrics } from "./distribution.js";
+import { MAX_ENGAGED_SECONDS } from "./events.js";
+
+/** Largest value of an `integer` column of Postgres, where the totals are stored. */
+export const MAX_COLUMN_VALUE = 2147483647;
+
+/**
+ * The seconds of one `engagement` event as they are counted: a whole number from 0 to
+ * `MAX_ENGAGED_SECONDS`. The collector already refuses anything else; this is for a row that was
+ * stored before it did, so one bad value can never break the totals of a day.
+ * @param {unknown} value - The `seconds` prop of the event.
+ * @returns {number | null} The seconds, or null when the value is not a number.
+ */
+export function engagedSecondsOf(value) {
+  if (typeof value !== "number" || Number.isNaN(value)) return null;
+  return Math.round(Math.min(Math.max(value, 0), MAX_ENGAGED_SECONDS));
+}
 
 /** Minutes without events after which the same visitor starts a new session. */
 export const SESSION_GAP_MINUTES = 30;
@@ -141,8 +157,8 @@ function engagedOf(session) {
   let measured = false;
   for (const event of session) {
     if (event.type !== "engagement") continue;
-    const value = prop(event.props, "seconds");
-    if (typeof value !== "number") continue;
+    const value = engagedSecondsOf(prop(event.props, "seconds"));
+    if (value === null) continue;
     seconds += value;
     measured = true;
   }
@@ -276,9 +292,8 @@ export function computeDailyRollup(events, day) {
       }
     }
     if (event.type === "engagement") {
-      const seconds = prop(event.props, "seconds");
-      if (typeof seconds === "number" && seconds > 0)
-        total.engagedSeconds += Math.round(seconds);
+      total.engagedSeconds +=
+        engagedSecondsOf(prop(event.props, "seconds")) ?? 0;
       // How far down the page the visitor got: 0, 25, 50, 75 or 100, one count per page view.
       const scroll = prop(event.props, "scroll");
       if (typeof scroll === "number") {
@@ -319,8 +334,21 @@ export function computeDailyRollup(events, day) {
     if (bounced) path.bounces += 1;
   }
 
-  return [...rows.values()].sort(
-    (a, b) =>
-      a.dimension.localeCompare(b.dimension) || a.key.localeCompare(b.key),
-  );
+  // Many bounded values can still add up to more than a column holds.
+  const cap = (/** @type {number} */ value) =>
+    Math.min(value, MAX_COLUMN_VALUE);
+  return [...rows.values()]
+    .map((entry) => ({
+      ...entry,
+      visitors: cap(entry.visitors),
+      sessions: cap(entry.sessions),
+      pageViews: cap(entry.pageViews),
+      events: cap(entry.events),
+      engagedSeconds: cap(entry.engagedSeconds),
+      bounces: cap(entry.bounces),
+    }))
+    .sort(
+      (a, b) =>
+        a.dimension.localeCompare(b.dimension) || a.key.localeCompare(b.key),
+    );
 }

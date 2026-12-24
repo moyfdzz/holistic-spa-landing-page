@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   computeDailyRollup,
   computeDistributions,
+  MAX_COLUMN_VALUE,
   splitSessions,
 } from "./rollup.js";
 
@@ -111,6 +112,45 @@ describe("computeDailyRollup", () => {
       pageViews: 4,
       engagedSeconds: 43,
     });
+  });
+
+  it("counts a stored value that is out of range at its limit", () => {
+    const engaged = (/** @type {unknown} */ seconds, minute = 1) =>
+      event({ type: "engagement", props: { seconds }, minute });
+    const totalOf = (/** @type {import("./rollup.js").EventRow[]} */ list) =>
+      find(computeDailyRollup(list, "2026-10-29"), "total");
+
+    expect(totalOf([event(), engaged(1e300)])?.engagedSeconds).toBe(86400);
+    expect(totalOf([event(), engaged(-1e300)])?.engagedSeconds).toBe(0);
+    expect(totalOf([event(), engaged("12")])?.engagedSeconds).toBe(0);
+    // A negative value does not take time away from the session either: 20 seconds, no bounce.
+    expect(totalOf([event(), engaged(20), engaged(-1e300, 2)])).toMatchObject({
+      engagedSeconds: 20,
+      bounces: 0,
+    });
+  });
+
+  it("never gives a total larger than its column holds", () => {
+    // 30000 events of one day each: more seconds than an integer column holds.
+    const many = Array.from({ length: 30000 }, (_, index) =>
+      event({
+        type: "engagement",
+        props: { seconds: 86400 },
+        visitorId: `v${index}`,
+      }),
+    );
+    const total = find(computeDailyRollup(many, "2026-10-29"), "total");
+    expect(total?.engagedSeconds).toBe(MAX_COLUMN_VALUE);
+    expect(Number.isSafeInteger(total?.engagedSeconds)).toBe(true);
+  });
+
+  it("puts a stored value that is out of range in the last bucket of the histogram", () => {
+    const [row] = computeDistributions(
+      [event(), event({ type: "engagement", props: { seconds: 1e300 } })],
+      "2026-10-29",
+    );
+    expect(row).toMatchObject({ metric: "engaged_seconds", samples: 1 });
+    expect(row.buckets.at(-1)).toBe(1);
   });
 
   it("counts sessions and bounces", () => {

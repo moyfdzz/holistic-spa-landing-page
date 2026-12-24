@@ -4,7 +4,15 @@ import { PGlite } from "@electric-sql/pglite";
 import { sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
-import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 import {
   analyticsDaily,
   analyticsDistributions,
@@ -278,5 +286,118 @@ describe("daily job (in-memory Postgres)", () => {
         sql`${analyticsDaily.dimension} = 'total' and ${analyticsDaily.day} = '2026-10-28'`,
       );
     expect(totals[0]?.visitors).toBe(1);
+  });
+
+  it("finishes with a stored value that is out of range, counted at its limit", async () => {
+    await db
+      .insert(analyticsSalts)
+      .values([{ day: "2026-10-28", salt: "old" }]);
+    await db.insert(analyticsEvents).values([
+      row("2026-10-28T16:00:00Z"),
+      row("2026-10-28T16:01:00Z", {
+        type: "engagement",
+        props: { seconds: 1e300, scroll: 50 },
+      }),
+      row("2026-10-28T16:02:00Z", {
+        type: "engagement",
+        props: { seconds: -1e300 },
+      }),
+      row("2025-08-10T16:00:00Z", { visitorId: "old" }),
+    ]);
+    const summary = await runDailyJob(db, new Date("2026-10-29T08:00:00Z"));
+    expect(summary.saltsDeleted).toBe(1);
+    expect(summary.eventsDeleted).toBe(1);
+    const [total] = await db
+      .select()
+      .from(analyticsDaily)
+      .where(
+        sql`${analyticsDaily.dimension} = 'total' and ${analyticsDaily.day} = '2026-10-28'`,
+      );
+    expect(total.engagedSeconds).toBe(86400);
+  });
+
+  describe("when a step fails", () => {
+    /** @type {import("vitest").MockInstance} */
+    let logged;
+
+    beforeEach(() => {
+      logged = vi.spyOn(console, "error").mockImplementation(() => {});
+      vi.spyOn(console, "log").mockImplementation(() => {});
+    });
+
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    /**
+     * A database whose reads of the raw events fail, which is the first thing the totals of a
+     * day do. The deletions do not use `select`, so they are not touched.
+     * @param {number} failures - How many reads fail before they work again.
+     * @returns {typeof db} The database.
+     */
+    const failingReads = (failures) => {
+      let left = failures;
+      return new Proxy(db, {
+        get(target, name) {
+          if (name === "select" && left > 0) {
+            left -= 1;
+            return () => {
+              throw Object.assign(new Error("secret detail v1"), {
+                code: "22003",
+              });
+            };
+          }
+          const value = Reflect.get(target, name, target);
+          return typeof value === "function" ? value.bind(target) : value;
+        },
+      });
+    };
+
+    const seed = async () => {
+      await db.insert(analyticsSalts).values([
+        { day: "2026-10-28", salt: "old" },
+        { day: "2026-10-29", salt: "today" },
+      ]);
+      await db
+        .insert(analyticsEvents)
+        .values([
+          row("2026-10-28T16:00:00Z"),
+          row("2025-08-10T16:00:00Z", { visitorId: "old" }),
+        ]);
+    };
+
+    it("still deletes the salts and the old events, and then reports the failure", async () => {
+      await seed();
+      await expect(
+        runDailyJob(failingReads(2), new Date("2026-10-29T08:00:00Z")),
+      ).rejects.toThrow(
+        "daily job steps failed: totals of 2026-10-27, totals of 2026-10-28",
+      );
+      expect(
+        (await db.select().from(analyticsSalts)).map((s) => s.day),
+      ).toEqual(["2026-10-29"]);
+      const left = await db.select().from(analyticsEvents);
+      expect(left.map((event) => event.visitorId)).toEqual(["v1"]);
+      // The log has the class and the code of the error, never its message.
+      expect(logged.mock.calls).toEqual([
+        ["daily job step failed: totals of 2026-10-27:", "Error (22003)"],
+        ["daily job step failed: totals of 2026-10-28:", "Error (22003)"],
+      ]);
+    });
+
+    it("still gives the other day its totals", async () => {
+      await seed();
+      await expect(
+        runDailyJob(failingReads(1), new Date("2026-10-29T08:00:00Z")),
+      ).rejects.toThrow("daily job steps failed: totals of 2026-10-27");
+      const totals = await db
+        .select()
+        .from(analyticsDaily)
+        .where(sql`${analyticsDaily.dimension} = 'total'`);
+      expect(totals.map((total) => `${total.day}:${total.visitors}`)).toEqual([
+        "2026-10-28:1",
+      ]);
+      expect(await db.select().from(analyticsSalts)).toHaveLength(1);
+    });
   });
 });

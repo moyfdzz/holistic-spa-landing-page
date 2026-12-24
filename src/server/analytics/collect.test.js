@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { buildEventRow } from "./collect.js";
-import { collectBodySchema, screenBucket } from "./events.js";
+import * as tracker from "../../scripts/vitals.js";
+import {
+  collectBodySchema,
+  MAX_CLS,
+  MAX_VITAL_MS,
+  screenBucket,
+} from "./events.js";
 
 const chrome =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36";
@@ -150,6 +156,62 @@ describe("collectBodySchema", () => {
     expect(collectBodySchema.safeParse({ ...body, props: many }).success).toBe(
       false,
     );
+  });
+
+  /**
+   * @param {string} type - The event name.
+   * @param {Record<string, unknown>} props - Its props.
+   * @returns {boolean} Whether the body is accepted.
+   */
+  const accepts = (type, props) =>
+    collectBodySchema.safeParse({ ...body, type, props }).success;
+
+  it("accepts what the tracker sends", () => {
+    expect(accepts("engagement", { seconds: 3600, scroll: 75 })).toBe(true);
+    expect(accepts("engagement", { seconds: 86400, scroll: 0 })).toBe(true);
+    expect(
+      accepts("web_vital", {
+        lcp: 2400,
+        inp: 120,
+        cls: 0.031,
+        fcp: 900,
+        ttfb: 210,
+      }),
+    ).toBe(true);
+    expect(accepts("faq_open", { id: "price" })).toBe(true);
+  });
+
+  it("has the limits the tracker cuts its speed measures at", () => {
+    // The tracker cannot import server code, so it repeats the two numbers.
+    expect(tracker.MAX_VITAL_MS).toBe(MAX_VITAL_MS);
+    expect(tracker.MAX_CLS).toBe(MAX_CLS);
+    expect(
+      accepts("web_vital", { lcp: MAX_VITAL_MS, cls: MAX_CLS, ttfb: 180 }),
+    ).toBe(true);
+  });
+
+  it("refuses a number out of the range of its event", () => {
+    for (const [type, props] of /** @type {const} */ ([
+      ["engagement", { seconds: 86401 }],
+      ["engagement", { seconds: 1e300 }],
+      ["engagement", { seconds: -1 }],
+      ["engagement", { seconds: 10, scroll: 101 }],
+      ["engagement", { seconds: 10, scroll: 30 }],
+      ["engagement", { seconds: 10, scroll: -25 }],
+      ["web_vital", { lcp: 600001 }],
+      ["web_vital", { inp: -5 }],
+      ["web_vital", { cls: 101 }],
+      ["web_vital", { ttfb: 1e12 }],
+      ["page_view", { anything: 1000001 }],
+      ["page_view", { anything: -0.5 }],
+      ["engagement", { other: 1e300 }],
+    ])) {
+      expect(accepts(type, props), JSON.stringify([type, props])).toBe(false);
+    }
+  });
+
+  it("applies no rule to a prop named like a built-in", () => {
+    expect(accepts("engagement", { constructor: 5, toString: 7 })).toBe(true);
   });
 
   it("buckets the screen width", () => {

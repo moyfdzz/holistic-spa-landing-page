@@ -13,7 +13,7 @@ Queries and pages are cut at 500 and 1000 characters (`QUERY_MAX`, `PAGE_MAX`) s
 
 ### How it runs
 
-`runScheduled` (`src/server/jobs/scheduled.js`) runs the daily analytics job first and then the Google import, each one in its own `try`. A failure in Google never skips the analytics job, which deletes the old salts and events, and the run is marked as failed if either failed. It is the same Cron Trigger (07:30 UTC), so no new schedule is used.
+`runScheduled` (`src/server/jobs/scheduled.js`) runs the daily analytics job first and then the Google import, each one in its own `try`. A failure in Google never skips the analytics job, which deletes the old salts and events, and the run is marked as failed if either failed. Inside the analytics job the deletion steps also run when the totals fail (see [analytics.md](analytics.md), "The daily job"). It is the same Cron Trigger (07:30 UTC), so no new schedule is used.
 
 `runSearchConsoleImport` (`src/server/google/import.js`) asks for **one day at a time**, newest first, and replaces that day in a single statement (`replaceSearchConsoleDay`): a rerun gives the same rows, rows Google no longer gives are removed, and a failure leaves the day as it was. Each run asks for:
 
