@@ -343,7 +343,11 @@ export default function ContactForm({
           <p id="email-hint" className="cf__hint">
             <button
               type="button"
-              onClick={() => update("email", emailSuggestion)}
+              onClick={() => {
+                update("email", emailSuggestion);
+                // The hint goes away with the fix: keep the focus in the form.
+                document.getElementById("email")?.focus();
+              }}
             >
               {t("contact.emailHint", { email: emailSuggestion })}
             </button>

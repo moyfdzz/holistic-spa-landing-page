@@ -32,15 +32,20 @@ export const NAME_MAX_LENGTH = 100;
  * Empty when the text is not valid.
  */
 
-/** Mexican numbers have 10 digits; the legacy prefixes in front of them are no longer dialled. */
-const MEXICAN_PREFIXES = /^(?:044|045|01|521|52)(\d{10})$/;
+/**
+ * Mexican numbers have 10 digits and never start with 0 or 1; the legacy prefixes in front of
+ * them are no longer dialled. Without the first-digit rule, `+52 1` and nine digits would pass
+ * as `52` and a number that keeps the old mobile 1.
+ */
+const MEXICAN_PREFIXES = /^(?:044|045|01|521|52)([2-9]\d{9})$/;
 
 /**
  * Reads a phone number as people type or paste it.
- * Invisible marks that come with a pasted number, spaces, dashes, dots, slashes and parentheses
- * are ignored. A Mexican number loses `+52`, `+52 1`, `0052`, `044`, `045` and `01`. A number of
- * another country needs `+` (or `00`) and its country code. A number made of one repeated digit
- * is refused.
+ * Invisible marks that come with a pasted number, spaces, dashes of any kind, dots, slashes and
+ * parentheses are ignored. A Mexican number loses `+52`, `+52 1`, `0052`, `044`, `045` and `01`. A number of
+ * another country needs `+` (or `00`) and its country code: guessing the country of a number
+ * without it would send a wrong number with no error. A number made of one repeated digit is
+ * refused.
  * @param {string} value - The phone number as typed.
  * @returns {ParsedPhone} Whether it is valid and the number to send.
  */
@@ -59,7 +64,8 @@ export function parsePhone(value) {
     text = text.slice(0, ext.index);
   }
 
-  text = text.replace(/[\s()./-]/g, "");
+  // \p{Pd} is every dash (a pasted number often has a non-breaking hyphen or an en dash).
+  text = text.replace(/[\s()./\p{Pd}\u2212]/gu, "");
   const international = /^(?:\+|00)(\d+)$/.exec(text);
   const digits = international ? international[1] : text;
   if (!/^\d+$/.test(digits) || /^(\d)\1*$/.test(digits)) return invalid;
@@ -74,9 +80,7 @@ export function parsePhone(value) {
       return invalid;
     }
     number = `+${digits}`;
-  } else if (/^\d{10}$/.test(digits)) number = digits;
-  // A number of the United States or Canada typed with its 1 and without the plus sign.
-  else if (/^1\d{10}$/.test(digits)) number = `+${digits}`;
+  } else if (/^[2-9]\d{9}$/.test(digits)) number = digits;
   else return invalid;
 
   if (/^(\d)\1*$/.test(number.replace("+", ""))) return invalid;
@@ -109,21 +113,21 @@ export function isValidEmail(value) {
 const TLD_TYPOS = ["con", "cmo", "ocm", "vom", "xom", "comm"];
 
 /** Mail providers as they are often mistyped. */
-const DOMAIN_TYPOS = /** @type {Record<string, string>} */ ({
-  gmial: "gmail",
-  gmai: "gmail",
-  gamil: "gmail",
-  gnail: "gmail",
-  gmaill: "gmail",
-  hotmial: "hotmail",
-  hotmal: "hotmail",
-  hotnail: "hotmail",
-  hotmai: "hotmail",
-  outlok: "outlook",
-  outloo: "outlook",
-  yaho: "yahoo",
-  yahooo: "yahoo",
-});
+const DOMAIN_TYPOS = new Map([
+  ["gmial", "gmail"],
+  ["gmai", "gmail"],
+  ["gamil", "gmail"],
+  ["gnail", "gmail"],
+  ["gmaill", "gmail"],
+  ["hotmial", "hotmail"],
+  ["hotmal", "hotmail"],
+  ["hotnail", "hotmail"],
+  ["hotmai", "hotmail"],
+  ["outlok", "outlook"],
+  ["outloo", "outlook"],
+  ["yaho", "yahoo"],
+  ["yahooo", "yahoo"],
+]);
 
 /**
  * Suggests the email the person probably meant, for common typing mistakes such as
@@ -144,9 +148,7 @@ export function suggestEmail(value) {
   }
   // The provider is not always next to the ending: `gmial.com.mx`.
   const fixed = labels.map((label, index) =>
-    index < labels.length - 1 && Object.hasOwn(DOMAIN_TYPOS, label)
-      ? DOMAIN_TYPOS[label]
-      : label,
+    index < labels.length - 1 ? (DOMAIN_TYPOS.get(label) ?? label) : label,
   );
   const suggestion = `${email.slice(0, at)}@${fixed.join(".")}`;
   return suggestion.toLowerCase() === email.toLowerCase() ? "" : suggestion;

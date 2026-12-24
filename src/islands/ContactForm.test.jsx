@@ -206,6 +206,7 @@ describe("ContactForm", () => {
       "email-hint",
     );
     fireEvent.click(hint);
+    expect(screen.getByLabelText("Correo Electrónico")).toHaveFocus();
     expect(screen.getByLabelText("Correo Electrónico")).toHaveValue(
       "ana@gmail.com",
     );
