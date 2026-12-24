@@ -14,7 +14,7 @@ export const NAME_MAX_LENGTH = 100;
  * @typedef {object} ContactValues
  * @property {string} name - Full name.
  * @property {string} email - Email address.
- * @property {string} phone - Phone number, with or without spaces, dashes and parentheses.
+ * @property {string} phone - Phone number as typed; see {@link parsePhone}.
  * @property {string} message - Free text message.
  * @property {"email" | "whatsapp" | "phone"} method - How the person wants to be contacted.
  * @property {boolean} consent - Whether the privacy notice was accepted.
@@ -25,24 +25,131 @@ export const NAME_MAX_LENGTH = 100;
  */
 
 /**
- * Cleans a Mexican phone number to its 10 digits.
- * Spaces, dashes, dots and parentheses are ignored, and a `+52` or `52` country prefix is removed.
- * @param {string} value - The phone number as typed.
- * @returns {string} The digits, for example `8180171904`. Anything that is not a valid number is returned as the cleaned text.
+ * @typedef {object} ParsedPhone
+ * @property {boolean} valid - Whether the text is a phone number the business can answer.
+ * @property {string} number - The number to send: 10 digits for Mexico (`8180171904`), or `+` and
+ * the country code for another country (`+34612345678`), followed by ` ext. N` when one was typed.
+ * Empty when the text is not valid.
  */
-export function normalizePhone(value) {
-  const cleaned = value.replace(/[\s().-]/g, "");
-  const withoutPlus = cleaned.startsWith("+") ? cleaned.slice(1) : cleaned;
-  return /^52\d{10}$/.test(withoutPlus) ? withoutPlus.slice(2) : withoutPlus;
+
+/** Mexican numbers have 10 digits; the legacy prefixes in front of them are no longer dialled. */
+const MEXICAN_PREFIXES = /^(?:044|045|01|521|52)(\d{10})$/;
+
+/**
+ * Reads a phone number as people type or paste it.
+ * Invisible marks that come with a pasted number, spaces, dashes, dots, slashes and parentheses
+ * are ignored. A Mexican number loses `+52`, `+52 1`, `0052`, `044`, `045` and `01`. A number of
+ * another country needs `+` (or `00`) and its country code. A number made of one repeated digit
+ * is refused.
+ * @param {string} value - The phone number as typed.
+ * @returns {ParsedPhone} Whether it is valid and the number to send.
+ */
+export function parsePhone(value) {
+  const invalid = { valid: false, number: "" };
+  // NFKC turns full-width digits into plain ones; \p{Cf} is the invisible formatting marks.
+  let text = value
+    .normalize("NFKC")
+    .replace(/\p{Cf}/gu, "")
+    .trim();
+
+  let extension = "";
+  const ext = /(?:ext\.?|extensi[oó]n|x)\s*(\d{1,6})$/i.exec(text);
+  if (ext) {
+    extension = ` ext. ${ext[1]}`;
+    text = text.slice(0, ext.index);
+  }
+
+  text = text.replace(/[\s()./-]/g, "");
+  const international = /^(?:\+|00)(\d+)$/.exec(text);
+  const digits = international ? international[1] : text;
+  if (!/^\d+$/.test(digits) || /^(\d)\1*$/.test(digits)) return invalid;
+
+  /** @type {string} */
+  let number;
+  const mexican = MEXICAN_PREFIXES.exec(digits);
+  if (mexican) number = mexican[1];
+  else if (international) {
+    // E.164: at most 15 digits, and no country code starts with 0.
+    if (!/^[1-9]\d{7,14}$/.test(digits) || digits.startsWith("52")) {
+      return invalid;
+    }
+    number = `+${digits}`;
+  } else if (/^\d{10}$/.test(digits)) number = digits;
+  // A number of the United States or Canada typed with its 1 and without the plus sign.
+  else if (/^1\d{10}$/.test(digits)) number = `+${digits}`;
+  else return invalid;
+
+  if (/^(\d)\1*$/.test(number.replace("+", ""))) return invalid;
+  return { valid: true, number: number + extension };
 }
 
 /**
- * Checks that an email looks like `name@domain.tld`.
+ * Cleans a phone number for sending.
+ * @param {string} value - The phone number as typed.
+ * @returns {string} The number as {@link parsePhone} gives it, or the trimmed text when it is not valid.
+ */
+export function normalizePhone(value) {
+  const parsed = parsePhone(value);
+  return parsed.valid ? parsed.number : value.trim();
+}
+
+/**
+ * Checks that an email looks like `name@domain.tld`, with no two dots in a row.
  * @param {string} value - The email.
  * @returns {boolean} True when it looks valid.
  */
 export function isValidEmail(value) {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(value);
+  return (
+    /^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)*\.[^\s@.]{2,}$/.test(value) &&
+    !value.includes("..")
+  );
+}
+
+/** Endings typed by mistake for `.com`. */
+const TLD_TYPOS = ["con", "cmo", "ocm", "vom", "xom", "comm"];
+
+/** Mail providers as they are often mistyped. */
+const DOMAIN_TYPOS = /** @type {Record<string, string>} */ ({
+  gmial: "gmail",
+  gmai: "gmail",
+  gamil: "gmail",
+  gnail: "gmail",
+  gmaill: "gmail",
+  hotmial: "hotmail",
+  hotmal: "hotmail",
+  hotnail: "hotmail",
+  hotmai: "hotmail",
+  outlok: "outlook",
+  outloo: "outlook",
+  yaho: "yahoo",
+  yahooo: "yahoo",
+});
+
+/**
+ * Suggests the email the person probably meant, for common typing mistakes such as
+ * `gmail.con` or `gmial.com`. Only a hint: the email as typed may be right.
+ * @param {string} value - The email as typed.
+ * @returns {string} The suggested email, or an empty string when there is nothing to suggest.
+ */
+export function suggestEmail(value) {
+  const email = value.trim();
+  if (!isValidEmail(email)) return "";
+  const at = email.lastIndexOf("@");
+  const labels = email
+    .slice(at + 1)
+    .toLowerCase()
+    .split(".");
+  if (TLD_TYPOS.includes(labels[labels.length - 1])) {
+    labels[labels.length - 1] = "com";
+  }
+  // The provider is not always next to the ending: `gmial.com.mx`.
+  const fixed = labels.map((label, index) =>
+    index < labels.length - 1 && Object.hasOwn(DOMAIN_TYPOS, label)
+      ? DOMAIN_TYPOS[label]
+      : label,
+  );
+  const suggestion = `${email.slice(0, at)}@${fixed.join(".")}`;
+  return suggestion.toLowerCase() === email.toLowerCase() ? "" : suggestion;
 }
 
 /**
@@ -74,7 +181,7 @@ export function validateContactForm(values, lang) {
   const phone = values.phone.trim();
   if (values.method !== "email" && !phone) {
     errors.phone = t("contact.errors.phoneRequired");
-  } else if (phone && !/^\d{10}$/.test(normalizePhone(phone))) {
+  } else if (phone && !parsePhone(phone).valid) {
     errors.phone = t("contact.errors.phoneInvalid");
   }
 

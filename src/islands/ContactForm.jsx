@@ -1,7 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import "./ContactForm.css";
 import { useTranslations } from "../i18n/utils.js";
-import { validateContactForm } from "../utils/contactValidation.js";
+import {
+  normalizePhone,
+  suggestEmail,
+  validateContactForm,
+} from "../utils/contactValidation.js";
 import { track } from "../utils/track.js";
 import SuccessDialog from "./SuccessDialog.jsx";
 
@@ -9,6 +13,9 @@ const ENDPOINT = "https://api.web3forms.com/submit";
 
 /** @type {import("../utils/contactValidation.js").ContactField[]} */
 const FIELD_ORDER = ["name", "email", "phone", "message", "consent"];
+
+/** The reply method chosen when the page loads: clients book by WhatsApp. */
+const DEFAULT_METHOD = "whatsapp";
 
 /**
  * Finds the service named in a `?service=<slug>` address.
@@ -94,7 +101,7 @@ export default function ContactForm({
     email: "",
     phone: "",
     message: "",
-    method: /** @type {"email" | "whatsapp" | "phone"} */ ("email"),
+    method: /** @type {"email" | "whatsapp" | "phone"} */ (DEFAULT_METHOD),
     service: "",
     duration: "",
     consent: false,
@@ -128,7 +135,7 @@ export default function ContactForm({
       early.message ||
       early.service ||
       early.consent ||
-      early.method !== "email",
+      early.method !== DEFAULT_METHOD,
     );
     // The focus event of a field focused before this moment never reached React.
     if (touched || form.contains(document.activeElement)) reportStart();
@@ -152,7 +159,8 @@ export default function ContactForm({
   }, [services, reportStart]);
 
   /**
-   * Updates one value and clears its error.
+   * Updates one value and clears its error. The reply method decides which of email and
+   * phone is required, so changing it clears the errors of both.
    * @param {string} field - The field name.
    * @param {string | boolean} value - The new value.
    */
@@ -169,6 +177,10 @@ export default function ContactForm({
     setErrors((current) => {
       const next = { ...current };
       delete next[/** @type {keyof typeof next} */ (field)];
+      if (field === "method") {
+        delete next.email;
+        delete next.phone;
+      }
       return next;
     });
   };
@@ -212,8 +224,9 @@ export default function ContactForm({
           subject: `${siteName}: ${values.name.trim()}`,
           from_name: siteName,
           name: values.name.trim(),
-          email: values.email.trim(),
-          phone: values.phone.trim(),
+          // No empty email: Web3Forms uses the field as the address to reply to.
+          ...(values.email.trim() && { email: values.email.trim() }),
+          phone: normalizePhone(values.phone),
           message: values.message.trim(),
           contact_method: values.method,
           service: values.service,
@@ -246,11 +259,14 @@ export default function ContactForm({
   /**
    * Props that tie a field to its error message for screen readers.
    * @param {import("../utils/contactValidation.js").ContactField} field - The field name.
+   * @param {string} [hintId] - The id of a hint shown under the field, if there is one.
    * @returns {{ "aria-invalid": boolean, "aria-describedby"?: string }} The accessibility attributes.
    */
-  const aria = (field) => ({
+  const aria = (field, hintId) => ({
     "aria-invalid": Boolean(errors[field]),
-    "aria-describedby": errors[field] ? `${field}-error` : undefined,
+    "aria-describedby":
+      [errors[field] && `${field}-error`, hintId].filter(Boolean).join(" ") ||
+      undefined,
   });
 
   /**
@@ -269,6 +285,8 @@ export default function ContactForm({
     services.find((service) => service.slug === values.service)?.durations ??
     [];
   const sending = status === "submitting";
+  const emailRequired = values.method === "email";
+  const emailSuggestion = suggestEmail(values.email);
 
   return (
     <form
@@ -311,12 +329,26 @@ export default function ContactForm({
           name="email"
           placeholder=" "
           autoComplete="email"
+          required={emailRequired}
+          aria-required={emailRequired}
           value={values.email}
           onChange={(e) => update("email", e.target.value)}
-          {...aria("email")}
+          {...aria("email", emailSuggestion ? "email-hint" : undefined)}
         />
-        <label htmlFor="email">{t("contact.email")}</label>
+        <label htmlFor="email">
+          {t(emailRequired ? "contact.email" : "contact.emailOptional")}
+        </label>
         {error("email")}
+        {emailSuggestion && (
+          <p id="email-hint" className="cf__hint">
+            <button
+              type="button"
+              onClick={() => update("email", emailSuggestion)}
+            >
+              {t("contact.emailHint", { email: emailSuggestion })}
+            </button>
+          </p>
+        )}
       </div>
 
       <div className="cf__field">
@@ -327,11 +359,15 @@ export default function ContactForm({
           placeholder=" "
           autoComplete="tel"
           inputMode="tel"
+          required={!emailRequired}
+          aria-required={!emailRequired}
           value={values.phone}
           onChange={(e) => update("phone", e.target.value)}
           {...aria("phone")}
         />
-        <label htmlFor="phone">{t("contact.phone")}</label>
+        <label htmlFor="phone">
+          {t(emailRequired ? "contact.phoneOptional" : "contact.phone")}
+        </label>
         {error("phone")}
       </div>
 
@@ -393,9 +429,9 @@ export default function ContactForm({
           value={values.method}
           onChange={(e) => update("method", e.target.value)}
         >
-          <option value="email">{t("contact.methodEmail")}</option>
           <option value="whatsapp">{t("contact.methodWhatsapp")}</option>
           <option value="phone">{t("contact.methodPhone")}</option>
+          <option value="email">{t("contact.methodEmail")}</option>
         </select>
       </div>
 

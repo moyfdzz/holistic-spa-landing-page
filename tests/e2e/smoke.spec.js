@@ -726,8 +726,10 @@ test.describe("contact page", () => {
     await expect(page.locator("#contact-form")).toBeVisible();
     await expect(page.getByLabel("Nombre")).toBeVisible();
     await expect(
-      page.getByLabel("Correo Electrónico", { exact: true }),
+      page.getByLabel("Correo Electrónico (opcional)"),
     ).toBeVisible();
+    await expect(page.getByLabel("Teléfono", { exact: true })).toBeVisible();
+    await expect(page.getByLabel(/Cómo prefieres/)).toHaveValue("whatsapp");
     await expect(page.getByLabel("¿Qué tienes en mente?")).toBeVisible();
     await expect(page.getByRole("button", { name: "Enviar" })).toBeVisible();
   });
@@ -767,16 +769,33 @@ test.describe("contact form", () => {
   }) => {
     await page.goto("/contact");
     await page.getByLabel("Nombre").fill("Ana García");
-    await page
-      .getByLabel("Correo Electrónico", { exact: true })
-      .fill("ana@example.com");
     await page.getByLabel(/He leído y acepto/).check();
-    await page.getByLabel(/Cómo prefieres/).selectOption("whatsapp");
+    // WhatsApp is chosen when the page loads: the phone is asked for, the email is not.
     await page.getByRole("button", { name: "Enviar" }).click();
     await expect(page.locator("#phone-error")).toBeVisible();
     await expect(page.locator("#email-error")).toHaveCount(0);
-    await page.getByLabel("Teléfono (opcional)").fill("81 8017 1904");
+    await page
+      .getByLabel("Teléfono", { exact: true })
+      .fill("+52 1 81 8017 1904");
     await expect(page.locator("#phone-error")).toHaveCount(0);
+
+    // Changing the method moves the requirement and leaves no old error behind.
+    await page.getByLabel("Teléfono", { exact: true }).fill("");
+    await page.getByRole("button", { name: "Enviar" }).click();
+    await expect(page.locator("#phone-error")).toBeVisible();
+    await page.getByLabel(/Cómo prefieres/).selectOption("email");
+    await expect(page.locator("#phone-error")).toHaveCount(0);
+    await expect(page.getByLabel("Teléfono (opcional)")).toBeVisible();
+    await page.getByRole("button", { name: "Enviar" }).click();
+    await expect(page.locator("#email-error")).toBeVisible();
+    await page
+      .getByLabel("Correo Electrónico", { exact: true })
+      .fill("ana@gmail.con");
+    await expect(page.locator("#email-error")).toHaveCount(0);
+    await page
+      .getByRole("button", { name: "¿Quisiste decir ana@gmail.com?" })
+      .click();
+    await expect(page.locator("#email")).toHaveValue("ana@gmail.com");
   });
 
   test("shows the contact details, hours and social links", async ({

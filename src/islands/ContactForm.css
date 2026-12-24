@@ -85,6 +85,25 @@
   font-weight: 600;
 }
 
+/* The "did you mean" hint under the email: a suggestion to tap, never an error. */
+.cf__hint {
+  margin-top: var(--space-2);
+  font-size: var(--text-sm);
+}
+
+.cf__hint button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-primary);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  text-decoration: underline;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
 .cf__consent-field {
   width: 100%;
 }

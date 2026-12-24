@@ -46,9 +46,12 @@ function type(label, value) {
   fireEvent.change(screen.getByLabelText(label), { target: { value } });
 }
 
-/** Fills every required field with valid values. */
+/** Fills every required field with valid values, with email as the reply method. */
 function fillValid() {
   type("Nombre", "Ana García");
+  fireEvent.change(screen.getByLabelText(/Cómo prefieres/), {
+    target: { value: "email" },
+  });
   type("Correo Electrónico", "ana@example.com");
   fireEvent.click(screen.getByLabelText(/He leído y acepto/));
 }
@@ -102,17 +105,120 @@ describe("ContactForm", () => {
     );
   });
 
-  it("asks for a phone number when WhatsApp is the contact method", () => {
+  it("starts with WhatsApp as the reply method and asks for the phone, not the email", () => {
     setup();
-    fillValid();
-    fireEvent.change(screen.getByLabelText(/Cómo prefieres/), {
-      target: { value: "whatsapp" },
-    });
+    const method = screen.getByLabelText(/Cómo prefieres/);
+    expect(method).toHaveValue("whatsapp");
+    expect(
+      Array.from(method.querySelectorAll("option")).map((o) => o.value),
+    ).toEqual(["whatsapp", "phone", "email"]);
+
+    const phone = screen.getByLabelText("Teléfono");
+    expect(phone).toBeRequired();
+    expect(phone).toHaveAttribute("aria-required", "true");
+    const email = screen.getByLabelText("Correo Electrónico (opcional)");
+    expect(email).not.toBeRequired();
+    expect(email).toHaveAttribute("aria-required", "false");
+
+    type("Nombre", "Ana García");
+    fireEvent.click(screen.getByLabelText(/He leído y acepto/));
     fireEvent.click(screen.getByRole("button", { name: "Enviar" }));
     expect(
       screen.getByText(/ingresa tu número de teléfono/),
     ).toBeInTheDocument();
+    expect(screen.queryByText(/ingresa tu correo/)).toBeNull();
+    expect(phone).toHaveFocus();
     expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("makes the labels and the required marks follow the reply method", () => {
+    setup();
+    const method = screen.getByLabelText(/Cómo prefieres/);
+    fireEvent.change(method, { target: { value: "email" } });
+    expect(screen.getByLabelText("Correo Electrónico")).toBeRequired();
+    expect(screen.getByLabelText("Teléfono (opcional)")).not.toBeRequired();
+
+    fireEvent.change(method, { target: { value: "phone" } });
+    expect(screen.getByLabelText("Teléfono")).toBeRequired();
+    expect(
+      screen.getByLabelText("Correo Electrónico (opcional)"),
+    ).not.toBeRequired();
+  });
+
+  it("clears the old phone and email errors when the reply method changes", () => {
+    setup();
+    fireEvent.click(screen.getByRole("button", { name: "Enviar" }));
+    expect(screen.getByText(/ingresa tu número de teléfono/)).toBeVisible();
+
+    fireEvent.change(screen.getByLabelText(/Cómo prefieres/), {
+      target: { value: "email" },
+    });
+    expect(screen.queryByText(/ingresa tu número de teléfono/)).toBeNull();
+    expect(screen.getByLabelText("Teléfono (opcional)")).toHaveAttribute(
+      "aria-invalid",
+      "false",
+    );
+    // The errors of the other fields stay.
+    expect(screen.getByText("Por favor, ingresa tu nombre.")).toBeVisible();
+  });
+
+  it("sends a WhatsApp request with the phone cleaned and no email field", async () => {
+    vi.mocked(fetch).mockResolvedValue(
+      /** @type {Response} */ ({
+        ok: true,
+        json: async () => ({ success: true }),
+      }),
+    );
+    setup();
+    type("Nombre", "Ana García");
+    type("Teléfono", "\u202a+52 1 (81) 8017-1904\u202c");
+    fireEvent.click(screen.getByLabelText(/He leído y acepto/));
+    fireEvent.click(screen.getByRole("button", { name: "Enviar" }));
+
+    await waitFor(() => expect(fetch).toHaveBeenCalled());
+    const [, options] = vi.mocked(fetch).mock.calls[0];
+    const body = JSON.parse(String(options?.body));
+    expect(body).toMatchObject({
+      name: "Ana García",
+      phone: "8180171904",
+      contact_method: "whatsapp",
+    });
+    expect(body).not.toHaveProperty("email");
+  });
+
+  it("suggests a fix for a mistyped email without blocking the form", async () => {
+    vi.mocked(fetch).mockResolvedValue(
+      /** @type {Response} */ ({
+        ok: true,
+        json: async () => ({ success: true }),
+      }),
+    );
+    setup();
+    fillValid();
+    expect(screen.queryByRole("button", { name: /Quisiste decir/ })).toBeNull();
+
+    type("Correo Electrónico", "ana@gmial.con");
+    const hint = screen.getByRole("button", {
+      name: "¿Quisiste decir ana@gmail.com?",
+    });
+    expect(screen.getByLabelText("Correo Electrónico")).toHaveAttribute(
+      "aria-describedby",
+      "email-hint",
+    );
+    fireEvent.click(hint);
+    expect(screen.getByLabelText("Correo Electrónico")).toHaveValue(
+      "ana@gmail.com",
+    );
+    expect(screen.queryByRole("button", { name: /Quisiste decir/ })).toBeNull();
+
+    // The email as typed may be right: the form still sends it.
+    type("Correo Electrónico", "ana@example.con");
+    fireEvent.click(screen.getByRole("button", { name: "Enviar" }));
+    await waitFor(() => expect(fetch).toHaveBeenCalled());
+    const [, options] = vi.mocked(fetch).mock.calls[0];
+    expect(JSON.parse(String(options?.body))).toMatchObject({
+      email: "ana@example.con",
+    });
   });
 
   it("sends the form, shows a confirmation and clears the fields", async () => {
@@ -365,7 +471,7 @@ describe("ContactForm", () => {
         field("phone").value = "8112345678";
         field("message").value = "Hola";
         field("service").value = "shiatsu";
-        field("contact-method").value = "whatsapp";
+        field("contact-method").value = "phone";
         field("consent").checked = true;
       });
 
@@ -385,8 +491,16 @@ describe("ContactForm", () => {
         phone: "8112345678",
         message: "Hola",
         service: "shiatsu",
-        contact_method: "whatsapp",
+        contact_method: "phone",
       });
+    });
+
+    it("reports the start when only the reply method was changed", () => {
+      hydrateAfter(() => {
+        field("contact-method").value = "email";
+      });
+      expect(reported).toEqual(["form_start"]);
+      expect(field("contact-method")).toHaveValue("email");
     });
 
     it("picks the only length of a facial chosen early", () => {
