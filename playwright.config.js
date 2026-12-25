@@ -25,6 +25,9 @@ export default defineConfig({
   // Builds the site and serves the production output.
   webServer: {
     command: `npm run build && npx astro preview --port ${PORT}`,
+    // Not a real key: with one in the build the form tries to send, and the tests that
+    // press Send answer the request to Web3Forms themselves.
+    env: { PUBLIC_WEB3FORMS_ACCESS_KEY: "e2e-not-a-real-key" },
     url: `http://localhost:${PORT}`,
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,

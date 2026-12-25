@@ -20,7 +20,8 @@ const lang = getLangFromUrl(Astro.url);
 const t = useTranslations(lang);
 
 // The access key is public by design (Web3Forms), but it lives in an
-// environment variable so it is not written in the code.
+// environment variable so it is not written in the code. A build in Cloudflare stops
+// when it is missing (src/config/buildChecks.js); a local build goes on without it.
 const web3formsKey = import.meta.env.PUBLIC_WEB3FORMS_ACCESS_KEY ?? "";
 ---
 
@@ -50,6 +51,8 @@ const web3formsKey = import.meta.env.PUBLIC_WEB3FORMS_ACCESS_KEY ?? "";
               durations: service.durations,
             }))}
             whatsappUrl={buildWhatsAppUrl(site.whatsapp, t("whatsapp.message"))}
+            phone={site.phone}
+            phoneHref={`tel:+${site.phone.replace(/\D/g, "")}`}
             privacyHref={getLocalizedPath("/aviso-de-privacidad", lang)}
           />
           <p class="contact__notice">{t("notice.professionalOnly")}</p>

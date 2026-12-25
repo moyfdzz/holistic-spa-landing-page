@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import "./ContactForm.css";
 import { useTranslations } from "../i18n/utils.js";
+import { clearDraft, readDraft, saveDraft } from "../utils/contactDraft.js";
 import {
   normalizePhone,
   suggestEmail,
@@ -16,6 +17,28 @@ const FIELD_ORDER = ["name", "email", "phone", "message", "consent"];
 
 /** The reply method chosen when the page loads: clients book by WhatsApp. */
 const DEFAULT_METHOD = "whatsapp";
+
+/** @type {("email" | "whatsapp" | "phone")[]} */
+const METHODS = ["whatsapp", "phone", "email"];
+
+/**
+ * How long the form waits for Web3Forms before it gives up, so the visitor is never left
+ * looking at "Sending…" with no way out.
+ */
+export const SEND_TIMEOUT_MS = 15000;
+
+/**
+ * Writes the chosen service in the address without loading the page again, so a reload or
+ * a change of language keeps it.
+ * @param {string} slug - The chosen service. Empty when none is chosen.
+ * @returns {void}
+ */
+function showServiceInAddress(slug) {
+  const url = new URL(window.location.href);
+  if (slug) url.searchParams.set("service", slug);
+  else url.searchParams.delete("service");
+  window.history.replaceState(window.history.state, "", url);
+}
 
 /**
  * Finds the service named in a `?service=<slug>` address.
@@ -75,6 +98,8 @@ function readEarlyValues(form) {
  * @property {string} siteName - Business name, used in the email subject.
  * @property {{ slug: string, name: string, durations: number[] }[]} services - Services to pick from, with the session lengths each one offers.
  * @property {string} whatsappUrl - WhatsApp link shown when the form cannot be used.
+ * @property {string} phone - Phone number of the business, as shown to visitors.
+ * @property {string} phoneHref - The `tel:` address of that number.
  * @property {string} privacyHref - Address of the privacy notice.
  */
 
@@ -91,10 +116,13 @@ export default function ContactForm({
   siteName,
   services,
   whatsappUrl,
+  phone,
+  phoneHref,
   privacyHref,
 }) {
   const t = useTranslations(lang);
   const formRef = useRef(/** @type {HTMLFormElement | null} */ (null));
+  const messageRef = useRef(/** @type {HTMLParagraphElement | null} */ (null));
   const started = useRef(false);
   const [values, setValues] = useState({
     name: "",
@@ -140,23 +168,49 @@ export default function ContactForm({
     // The focus event of a field focused before this moment never reached React.
     if (touched || form.contains(document.activeElement)) reportStart();
 
+    // What is on the page wins, then the address, then the draft of an earlier visit to
+    // this page in the same tab.
+    const draft = readDraft();
+    const slugs = services.map((s) => s.slug);
     const service =
       early.service ||
-      getServiceFromSearch(
-        window.location.search,
-        services.map((s) => s.slug),
-      );
+      getServiceFromSearch(window.location.search, slugs) ||
+      (draft.service && slugs.includes(draft.service) ? draft.service : "");
+    const draftMethod = METHODS.find((method) => method === draft.method);
+    const method =
+      early.method !== DEFAULT_METHOD
+        ? early.method
+        : (draftMethod ?? DEFAULT_METHOD);
     const options = services.find((s) => s.slug === service)?.durations ?? [];
     /* eslint-disable react-hooks/set-state-in-effect */
     setEnhanced(true);
     setValues((current) => ({
       ...current,
       ...early,
+      name: early.name || draft.name || "",
+      email: early.email || draft.email || "",
+      phone: early.phone || draft.phone || "",
+      message: early.message || draft.message || "",
+      method,
       service,
-      duration: keepDuration(options, current.duration),
+      duration: keepDuration(options, current.duration || draft.duration || ""),
     }));
     /* eslint-enable react-hooks/set-state-in-effect */
   }, [services, reportStart]);
+
+  useEffect(() => {
+    // Not before the draft was read: the first render has the empty form.
+    if (enhanced) saveDraft(values);
+  }, [enhanced, values]);
+
+  useEffect(() => {
+    // The message can end below the screen, and the send button that had the focus is
+    // disabled while sending: take the visitor to what happened.
+    if (status !== "error" && status !== "unavailable") return;
+    const message = messageRef.current;
+    message?.focus();
+    message?.scrollIntoView?.({ block: "nearest" });
+  }, [status]);
 
   /**
    * Updates one value and clears its error. The reply method decides which of email and
@@ -165,6 +219,10 @@ export default function ContactForm({
    * @param {string | boolean} value - The new value.
    */
   const update = (field, value) => {
+    // What is being sent is what the visitor saw when pressing Send: a change made while
+    // waiting would not be sent, and would be cleared with the rest.
+    if (status === "submitting") return;
+    if (field === "service") showServiceInAddress(String(value));
     setValues((current) => {
       const next = { ...current, [field]: value };
       if (field === "service") {
@@ -212,9 +270,12 @@ export default function ContactForm({
     );
     setStatus("submitting");
     track("form_submit");
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), SEND_TIMEOUT_MS);
     try {
       const response = await fetch(ENDPOINT, {
         method: "POST",
+        signal: controller.signal,
         headers: {
           "Content-Type": "application/json",
           Accept: "application/json",
@@ -237,6 +298,7 @@ export default function ContactForm({
       const data = await response.json();
       if (response.ok && data.success) {
         track("form_success");
+        clearDraft();
         setStatus("success");
         setValues((current) => ({
           ...current,
@@ -251,8 +313,12 @@ export default function ContactForm({
         setStatus("error");
       }
     } catch {
-      track("form_error", { type: "network" });
+      track("form_error", {
+        type: controller.signal.aborted ? "timeout" : "network",
+      });
       setStatus("error");
+    } finally {
+      clearTimeout(timer);
     }
   };
 
@@ -294,6 +360,7 @@ export default function ContactForm({
       id="contact-form"
       className="cf"
       noValidate={enhanced}
+      aria-busy={sending}
       onSubmit={handleSubmit}
       onFocus={reportStart}
     >
@@ -315,6 +382,7 @@ export default function ContactForm({
           autoComplete="name"
           required
           value={values.name}
+          readOnly={sending}
           onChange={(e) => update("name", e.target.value)}
           {...aria("name")}
         />
@@ -332,6 +400,7 @@ export default function ContactForm({
           required={emailRequired}
           aria-required={emailRequired}
           value={values.email}
+          readOnly={sending}
           onChange={(e) => update("email", e.target.value)}
           {...aria("email", emailSuggestion ? "email-hint" : undefined)}
         />
@@ -366,6 +435,7 @@ export default function ContactForm({
           required={!emailRequired}
           aria-required={!emailRequired}
           value={values.phone}
+          readOnly={sending}
           onChange={(e) => update("phone", e.target.value)}
           {...aria("phone")}
         />
@@ -418,6 +488,7 @@ export default function ContactForm({
           placeholder=" "
           rows={4}
           value={values.message}
+          readOnly={sending}
           onChange={(e) => update("message", e.target.value)}
           {...aria("message")}
         />
@@ -452,7 +523,10 @@ export default function ContactForm({
           />
           <label htmlFor="consent">
             {t("contact.consentPrefix")}
-            <a href={privacyHref}>{t("contact.privacyLink")}</a>
+            {/* In a new tab, so what was typed stays on this page. */}
+            <a href={privacyHref} target="_blank" rel="noopener noreferrer">
+              {t("contact.privacyLink")}
+            </a>
           </label>
         </div>
         {error("consent")}
@@ -466,14 +540,17 @@ export default function ContactForm({
         {sending ? t("contact.sending") : t("contact.submit")}
       </button>
 
-      <noscript>
-        <p className="cf__message cf__message--error">
-          {t("contact.noscript")}
+      {/* Part of the server HTML only: it goes away when the form comes to life. CSS shows
+          it after a few seconds, for a script that is slow, blocked or turned off. */}
+      {!enhanced && (
+        <p className="cf__message cf__message--error cf__fallback">
+          {t("contact.notLoaded")}
           <a href={whatsappUrl} target="_blank" rel="noopener noreferrer">
             {t("contact.whatsappCta")}
           </a>
+          <a href={phoneHref}>{phone}</a>
         </p>
-      </noscript>
+      )}
 
       <SuccessDialog
         open={status === "success"}
@@ -484,17 +561,13 @@ export default function ContactForm({
       />
 
       <div className="cf__status" role="status" aria-live="polite">
-        {status === "error" && (
-          <p className="cf__message cf__message--error">
-            {t("contact.failure")}
-            <a href={whatsappUrl} target="_blank" rel="noopener noreferrer">
-              {t("contact.whatsappCta")}
-            </a>
-          </p>
-        )}
-        {status === "unavailable" && (
-          <p className="cf__message cf__message--error">
-            {t("contact.unavailable")}
+        {(status === "error" || status === "unavailable") && (
+          <p
+            ref={messageRef}
+            tabIndex={-1}
+            className="cf__message cf__message--error"
+          >
+            {t(status === "error" ? "contact.failure" : "contact.unavailable")}
             <a href={whatsappUrl} target="_blank" rel="noopener noreferrer">
               {t("contact.whatsappCta")}
             </a>

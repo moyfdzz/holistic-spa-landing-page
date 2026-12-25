@@ -115,7 +115,7 @@
     "whatsappCta": "Message on WhatsApp",
     "successTitle": "Message sent!",
     "close": "Close",
-    "noscript": "To send the form you need to turn on JavaScript. You can also message us directly.",
+    "notLoaded": "The form is taking a while to load. If you cannot send it, contact us directly:",
     "infoTitle": "Other ways to reach us",
     "infoWhatsapp": "WhatsApp",
     "infoPhone": "Phone",

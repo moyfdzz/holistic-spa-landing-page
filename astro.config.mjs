@@ -4,6 +4,7 @@ import react from "@astrojs/react";
 import cloudflare from "@astrojs/cloudflare";
 import icon from "astro-icon";
 import sitemap from "@astrojs/sitemap";
+import { buildChecks } from "./src/config/buildChecks.js";
 import { site } from "./src/config/site.js";
 import { serializeSitemapItem } from "./src/utils/sitemap.js";
 
@@ -28,6 +29,8 @@ export default defineConfig({
     routing: { prefixDefaultLocale: false },
   },
   integrations: [
+    // Stops a build in Cloudflare that would publish a contact form without its key.
+    buildChecks(process.env),
     react(),
     icon(),
     sitemap({
