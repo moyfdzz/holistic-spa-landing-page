@@ -7,6 +7,7 @@ import CtaBand from "../components/CtaBand.astro";
 import Section from "../components/Section.astro";
 import ContactForm from "../islands/ContactForm.jsx";
 import contactImage from "../assets/images/ai/hero.webp";
+import { FORM_KEY_ATTRIBUTE, formKeyState } from "../config/buildChecks.js";
 import { site } from "../config/site.js";
 import { services } from "../data/services.js";
 import {
@@ -20,9 +21,11 @@ const lang = getLangFromUrl(Astro.url);
 const t = useTranslations(lang);
 
 // The access key is public by design (Web3Forms), but it lives in an
-// environment variable so it is not written in the code. A build in Cloudflare stops
-// when it is missing (src/config/buildChecks.js); a local build goes on without it.
+// environment variable so it is not written in the code. The page says whether it has
+// the key, and a build in Cloudflare stops when it does not (src/config/buildChecks.js);
+// a local build goes on without it.
 const web3formsKey = import.meta.env.PUBLIC_WEB3FORMS_ACCESS_KEY ?? "";
+const formKeyMark = { [FORM_KEY_ATTRIBUTE]: formKeyState(web3formsKey) };
 ---
 
 <BaseLayout
@@ -38,7 +41,7 @@ const web3formsKey = import.meta.env.PUBLIC_WEB3FORMS_ACCESS_KEY ?? "";
     </div>
 
     <div class="contact__grid">
-      <div data-reveal style="--reveal-delay: 150ms">
+      <div data-reveal style="--reveal-delay: 150ms" {...formKeyMark}>
         <Card class="contact__card">
           <ContactForm
             client:load

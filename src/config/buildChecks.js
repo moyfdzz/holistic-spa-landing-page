@@ -7,6 +7,21 @@
 /** Name of the variable that holds the public access key of the contact form. */
 export const FORM_KEY_NAME = "PUBLIC_WEB3FORMS_ACCESS_KEY";
 
+/** The attribute the contact page writes to say whether it was built with the form key. */
+export const FORM_KEY_ATTRIBUTE = "data-form-key";
+
+/** The built contact pages, inside the folder of static files. */
+export const CONTACT_PAGES = ["contact.html", "en/contact.html"];
+
+/**
+ * The value of the attribute for a page built with or without the key.
+ * @param {string} key - The form key the page was built with. Empty when it is missing.
+ * @returns {"set" | "missing"} The value to write in the page.
+ */
+export function formKeyState(key) {
+  return key.trim() ? "set" : "missing";
+}
+
 /**
  * Says whether the build runs in Cloudflare Workers Builds, which publishes the site.
  * Cloudflare sets `WORKERS_CI=1` there (read in its build configuration docs on 2026-12-24).
@@ -19,34 +34,60 @@ export function isPublishingBuild(env) {
 }
 
 /**
- * Stops a build that would publish a contact form that cannot send. Without the key the
- * visitor only finds out after filling in the form.
- * @param {Record<string, string | undefined>} env - The environment of the build.
- * @returns {void}
- * @throws {Error} When the build will be published and the key is missing.
+ * Says whether a built contact page has the form key. It reads the page, not the
+ * environment: the environment of the build did not show the variable in a Cloudflare
+ * build whose pages do get it, and the page is what visitors receive.
+ * @param {string} html - The built page.
+ * @returns {boolean} True when the page says it was built with the key.
  */
-export function assertFormKey(env) {
-  if (!isPublishingBuild(env)) return;
-  if ((env[FORM_KEY_NAME] ?? "").trim()) return;
-  throw new Error(
-    `${FORM_KEY_NAME} is missing, so the contact form could not send messages. ` +
-      "Set it in Cloudflare (Workers & Pages, the Worker, Settings, Build, " +
-      "Variables and secrets) and run the build again.",
-  );
+export function pageHasFormKey(html) {
+  return html.includes(`${FORM_KEY_ATTRIBUTE}="set"`);
 }
 
 /**
- * An Astro integration that runs the checks when a build starts. Other commands (dev,
+ * Stops a build that would publish a contact form that cannot send. Without the key the
+ * visitor only finds out after filling in the form.
+ * @param {Record<string, string | undefined>} env - The environment of the build.
+ * @param {(page: string) => Promise<string>} readPage - Reads a built page by its path inside the static files.
+ * @returns {Promise<void>}
+ * @throws {Error} When the build will be published and a contact page has no key.
+ */
+export async function assertFormKey(env, readPage) {
+  if (!isPublishingBuild(env)) return;
+  for (const page of CONTACT_PAGES) {
+    let html = "";
+    try {
+      html = await readPage(page);
+    } catch {
+      throw new Error(
+        `The build check could not read ${page}, so it cannot tell whether the ` +
+          "contact form has its key. If the page moved, update CONTACT_PAGES in " +
+          "src/config/buildChecks.js.",
+      );
+    }
+    if (pageHasFormKey(html)) continue;
+    throw new Error(
+      `${FORM_KEY_NAME} is missing in ${page}, so the contact form could not send ` +
+        "messages. Set it in Cloudflare (Workers & Pages, the Worker, Settings, " +
+        "Build, Variables and secrets) and run the build again.",
+    );
+  }
+}
+
+/**
+ * An Astro integration that runs the checks when a build ends. Other commands (dev,
  * check, tests) are left alone.
  * @param {Record<string, string | undefined>} env - The environment of the build.
+ * @param {(file: URL) => Promise<string>} readFile - Reads a text file.
  * @returns {import("astro").AstroIntegration} The integration.
  */
-export function buildChecks(env) {
+export function buildChecks(env, readFile) {
   return {
     name: "build-checks",
     hooks: {
-      // Cloudflare gives its build variables to the build as environment variables.
-      "astro:build:start": () => assertFormKey(env),
+      // `dir` is the folder of static files; a failure here stops the build before deploy.
+      "astro:build:done": ({ dir }) =>
+        assertFormKey(env, (page) => readFile(new URL(page, dir))),
     },
   };
 }

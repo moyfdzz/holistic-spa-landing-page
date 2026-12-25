@@ -1,4 +1,5 @@
 // @ts-check
+import { readFile } from "node:fs/promises";
 import { defineConfig } from "astro/config";
 import react from "@astrojs/react";
 import cloudflare from "@astrojs/cloudflare";
@@ -30,7 +31,7 @@ export default defineConfig({
   },
   integrations: [
     // Stops a build in Cloudflare that would publish a contact form without its key.
-    buildChecks(process.env),
+    buildChecks(process.env, (file) => readFile(file, "utf8")),
     react(),
     icon(),
     sitemap({
