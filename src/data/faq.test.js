@@ -35,6 +35,8 @@ describe("faq data", () => {
       expect(answer, lang).toContain("1.9 m × 70 cm");
       // Training and certificates are not confirmed yet (REL-53).
       expect(answer, lang).not.toMatch(/capacita|trained|certif/i);
+      // Neither is what happens when she runs late, so no promise about the hour.
+      expect(answer, lang).not.toMatch(/qué hora|and when/i);
     }
   });
 

@@ -103,11 +103,11 @@ export const faq = [
     text: {
       es: {
         question: "¿Es seguro recibir un masaje en casa?",
-        answer: `Sí. Siempre te atiende la misma persona: ${therapist}, quien da masajes a domicilio desde ${site.foundedYear}. Confirmamos la cita contigo antes de ir, así sabes quién llega y a qué hora. Ella lleva la camilla, las sábanas y la toalla; tú solo necesitas un espacio de aproximadamente 1.9 m × 70 cm. Ofrecemos únicamente masajes profesionales.`,
+        answer: `Sí. Siempre te atiende la misma persona: ${therapist}, quien da masajes a domicilio desde ${site.foundedYear}. Confirmamos la cita contigo antes de ir, así sabes de antemano quién llega a tu casa. Ella lleva la camilla, las sábanas y la toalla; tú solo necesitas un espacio de aproximadamente 1.9 m × 70 cm. Ofrecemos únicamente masajes profesionales.`,
       },
       en: {
         question: "Is it safe to get a massage at home?",
-        answer: `Yes. The same person always attends you: ${therapist}, who has given at-home massages since ${site.foundedYear}. We confirm the appointment with you before coming, so you know who arrives and when. She brings the table, the sheets and the towel; you only need a space of about 1.9 m × 70 cm. We offer professional massage only.`,
+        answer: `Yes. The same person always attends you: ${therapist}, who has given at-home massages since ${site.foundedYear}. We confirm the appointment with you before coming, so you know in advance who arrives at your home. She brings the table, the sheets and the towel; you only need a space of about 1.9 m × 70 cm. We offer professional massage only.`,
       },
     },
   },
