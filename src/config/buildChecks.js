@@ -35,8 +35,7 @@ export function isPublishingBuild(env) {
 
 /**
  * Says whether a built contact page has the form key. It reads the page, not the
- * environment: the environment of the build did not show the variable in a Cloudflare
- * build whose pages do get it, and the page is what visitors receive.
+ * environment, because the page is what visitors receive.
  * @param {string} html - The built page.
  * @returns {boolean} True when the page says it was built with the key.
  */
@@ -69,7 +68,8 @@ export async function assertFormKey(env, readPage) {
     throw new Error(
       `${FORM_KEY_NAME} is missing in ${page}, so the contact form could not send ` +
         "messages. Set it in Cloudflare (Workers & Pages, the Worker, Settings, " +
-        "Build, Variables and secrets) and run the build again.",
+        "Builds, Variables and secrets) and run the build again. Production and " +
+        "Previews Base each have their own list: set it in the one this build used.",
     );
   }
 }
