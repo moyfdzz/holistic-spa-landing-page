@@ -26,6 +26,18 @@ describe("faq data", () => {
     );
   });
 
+  it("answers the safety question with confirmed facts, not general claims", () => {
+    const item = faq.find((entry) => entry.id === "safety");
+    for (const lang of /** @type {const} */ (["es", "en"])) {
+      const answer = item?.text[lang].answer ?? "";
+      expect(answer, lang).toContain("Rocío Zárate");
+      expect(answer, lang).toContain("2017");
+      expect(answer, lang).toContain("1.9 m × 70 cm");
+      // Training and certificates are not confirmed yet (REL-53).
+      expect(answer, lang).not.toMatch(/capacita|trained|certif/i);
+    }
+  });
+
   it("asks questions as questions", () => {
     for (const item of faq) {
       expect(item.text.es.question).toMatch(/^¿.*\?$/);

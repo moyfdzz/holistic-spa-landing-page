@@ -65,7 +65,7 @@ export function languageAlternates(path, base) {
  * Builds the structured data (schema.org) that describes the business for Google.
  * @param {object} options - What to describe.
  * @param {"es" | "en"} options.lang - Language of the texts.
- * @param {{ name: string, phone: string, hours: { opens: string, closes: string }, foundedYear: number, url: string, socials: { instagram: string, facebook: string }, city: string, region: string }} options.site - The site configuration.
+ * @param {{ name: string, phone: string, hours: { opens: string, closes: string }, foundedYear: number, therapist: { name: string }, url: string, socials: { instagram: string, facebook: string }, city: string, region: string }} options.site - The site configuration.
  * @param {{ name: string, description: string }[]} options.services - The services, already in the right language.
  * @param {string} options.description - Short description of the business.
  * @returns {Record<string, unknown>} The JSON-LD object.
@@ -82,6 +82,8 @@ export function buildLocalBusiness({ lang, site, services, description }) {
     image: absoluteUrl("/og-image.jpg", site.url),
     telephone: site.phone,
     foundingDate: String(site.foundedYear),
+    // Name only: no photo or other personal data (REL-80).
+    employee: { "@type": "Person", name: site.therapist.name },
     address: {
       "@type": "PostalAddress",
       addressLocality: site.city,

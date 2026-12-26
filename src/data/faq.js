@@ -2,6 +2,7 @@
  * Frequently asked questions, in both languages. The owner reviews the answers.
  * @module data/faq
  */
+import { site } from "../config/site.js";
 
 /**
  * @typedef {object} FaqText
@@ -14,6 +15,8 @@
  * @property {string} id - Stable id, used in the page anchor.
  * @property {{ es: FaqText, en: FaqText }} text - The question and answer per language.
  */
+
+const therapist = site.therapist.name;
 
 /** @type {FaqItem[]} */
 export const faq = [
@@ -100,13 +103,11 @@ export const faq = [
     text: {
       es: {
         question: "¿Es seguro recibir un masaje en casa?",
-        answer:
-          "Sí, contamos con capacitación y se siguen estrictas normas de higiene y profesionalismo. Nos aseguramos de que cada servicio sea seguro, relajante y beneficioso para tu bienestar.",
+        answer: `Sí. Siempre te atiende la misma persona: ${therapist}, quien da masajes a domicilio desde ${site.foundedYear}. Confirmamos la cita contigo antes de ir, así sabes quién llega y a qué hora. Ella lleva la camilla, las sábanas y la toalla; tú solo necesitas un espacio de aproximadamente 1.9 m × 70 cm. Ofrecemos únicamente masajes profesionales.`,
       },
       en: {
         question: "Is it safe to get a massage at home?",
-        answer:
-          "Yes. We are trained and follow strict standards of hygiene and professionalism. We make sure every service is safe, relaxing and good for your well-being.",
+        answer: `Yes. The same person always attends you: ${therapist}, who has given at-home massages since ${site.foundedYear}. We confirm the appointment with you before coming, so you know who arrives and when. She brings the table, the sheets and the towel; you only need a space of about 1.9 m × 70 cm. We offer professional massage only.`,
       },
     },
   },

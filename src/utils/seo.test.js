@@ -87,6 +87,10 @@ describe("buildLocalBusiness", () => {
     expect(String(data.image)).toMatch(/^https:\/\//);
   });
 
+  it("names the therapist as a person, with her name only", () => {
+    expect(data.employee).toEqual({ "@type": "Person", name: "Rocío Zárate" });
+  });
+
   it("leaves out properties that a business does not have", () => {
     expect(data).not.toHaveProperty("inLanguage");
   });

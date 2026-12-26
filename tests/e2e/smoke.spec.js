@@ -953,6 +953,42 @@ test.describe("service pages", () => {
   });
 });
 
+test.describe("who attends", () => {
+  for (const path of [
+    "/",
+    "/en/",
+    "/servicios/relajante",
+    "/en/services/deep-tissue",
+  ]) {
+    test(`${path} names the therapist`, async ({ page }) => {
+      await page.goto(path);
+      const who = page.locator("[data-who-attends]");
+      await expect(who).toBeVisible();
+      await expect(who).toContainText("Rocío Zárate");
+      await expect(who).toContainText("2017");
+    });
+  }
+
+  test("the home page names her for Google and in the safety answer", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    const blocks = await page
+      .locator('script[type="application/ld+json"]')
+      .allTextContents();
+    const business = blocks
+      .map((text) => JSON.parse(text))
+      .find((data) => data["@type"] === "HealthAndBeautyBusiness");
+    expect(business.employee).toEqual({
+      "@type": "Person",
+      name: "Rocío Zárate",
+    });
+    await expect(page.locator("#FAQ")).toContainText(
+      "Siempre te atiende la misma persona: Rocío Zárate",
+    );
+  });
+});
+
 test.describe("services carousel", () => {
   test("on a phone the buttons move the row one card at a time", async ({
     page,

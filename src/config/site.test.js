@@ -33,6 +33,10 @@ describe("site config", () => {
     expect(site.foundedYear).toBeLessThanOrEqual(new Date().getFullYear());
   });
 
+  it("names the therapist, and keeps nothing else about her", () => {
+    expect(site.therapist).toEqual({ name: "Rocío Zárate" });
+  });
+
   it("has opening hours that open before they close", () => {
     expect(site.hours.opens).toMatch(/^\d{2}:\d{2}$/);
     expect(site.hours.closes).toMatch(/^\d{2}:\d{2}$/);
