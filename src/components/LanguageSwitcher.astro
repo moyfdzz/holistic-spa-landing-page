@@ -3,6 +3,7 @@ import {
   getLangFromUrl,
   getLocalizedPath,
   languages,
+  stripLangPrefix,
   useTranslations,
 } from "../i18n/utils.js";
 import { publicPath } from "../utils/seo.js";
@@ -15,6 +16,11 @@ interface Props {
 const lang = getLangFromUrl(Astro.url);
 const t = useTranslations(lang);
 const { path = publicPath(Astro.url.pathname) } = Astro.props;
+// The suggestion floats over the bottom of the screen, where the contact form shows its
+// errors and its send button. That page keeps the ES | EN links of the header.
+const suggestEnglish =
+  lang === "es" &&
+  stripLangPrefix(publicPath(Astro.url.pathname)) !== "/contact";
 ---
 
 <div class="lang" role="group" aria-label={t("lang.label")}>
@@ -42,7 +48,7 @@ const { path = publicPath(Astro.url.pathname) } = Astro.props;
   ))}
 </div>
 
-{lang === "es" && (
+{suggestEnglish && (
   <div class="lang-suggest" data-lang-suggest hidden>
     <p lang="en">
       {t("lang.suggestText")}{" "}

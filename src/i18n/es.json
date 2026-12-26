@@ -115,7 +115,7 @@
     "whatsappCta": "Escribir por WhatsApp",
     "successTitle": "¡Mensaje enviado!",
     "close": "Cerrar",
-    "noscript": "Para enviar el formulario necesitas activar JavaScript. También puedes escribirnos directamente.",
+    "notLoaded": "El formulario está tardando en cargar. Si no puedes enviarlo, contáctanos directamente:",
     "infoTitle": "Otras formas de contactarnos",
     "infoWhatsapp": "WhatsApp",
     "infoPhone": "Teléfono",

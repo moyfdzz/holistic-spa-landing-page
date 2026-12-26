@@ -10,7 +10,10 @@ import { hydrateRoot } from "react-dom/client";
 // eslint-disable-next-line no-restricted-imports -- React's renderer, not code of src/server.
 import { renderToString } from "react-dom/server";
 import { TRACK_EVENT } from "../utils/track.js";
-import ContactForm, { getServiceFromSearch } from "./ContactForm.jsx";
+import ContactForm, {
+  SEND_TIMEOUT_MS,
+  getServiceFromSearch,
+} from "./ContactForm.jsx";
 
 const services = [
   { slug: "shiatsu", name: "Masaje Shiatsu", durations: [60, 90, 120] },
@@ -31,6 +34,8 @@ function setup(props = {}) {
       siteName="Masajes Relax Monterrey"
       services={services}
       whatsappUrl="https://wa.me/528180171904"
+      phone="+52 81 8017 1904"
+      phoneHref="tel:+528180171904"
       privacyHref="/aviso-de-privacidad"
       {...props}
     />,
@@ -68,10 +73,12 @@ describe("getServiceFromSearch", () => {
 describe("ContactForm", () => {
   beforeEach(() => {
     window.history.replaceState({}, "", "/contact");
+    sessionStorage.clear();
     vi.stubGlobal("fetch", vi.fn());
   });
 
   afterEach(() => {
+    vi.useRealTimers();
     vi.unstubAllGlobals();
   });
 
@@ -303,6 +310,272 @@ describe("ContactForm", () => {
     );
   });
 
+  it("moves the focus to the message when sending fails", async () => {
+    vi.mocked(fetch).mockRejectedValue(new Error("offline"));
+    setup();
+    fillValid();
+    fireEvent.click(screen.getByRole("button", { name: "Enviar" }));
+    await waitFor(() =>
+      expect(screen.getByText(/No pudimos enviar/)).toHaveFocus(),
+    );
+  });
+
+  describe("while Web3Forms does not answer", () => {
+    /**
+     * Makes `fetch` wait until the form gives up, as a request with no answer does.
+     * @returns {{ signals: AbortSignal[] }} The signals the form passed to `fetch`.
+     */
+    function neverAnswer() {
+      /** @type {AbortSignal[]} */
+      const signals = [];
+      vi.mocked(fetch).mockImplementation(
+        (_url, options) =>
+          new Promise((_resolve, reject) => {
+            const signal = /** @type {AbortSignal} */ (options?.signal);
+            signals.push(signal);
+            signal.addEventListener("abort", () =>
+              reject(new DOMException("Aborted", "AbortError")),
+            );
+          }),
+      );
+      return { signals };
+    }
+
+    it("gives up after the time limit, shows WhatsApp and keeps the fields", async () => {
+      vi.useFakeTimers();
+      /** @type {string[]} */
+      const errors = [];
+      /** @param {Event} event - An event reported by the form. */
+      const listener = (event) => {
+        const { type, props } = /** @type {CustomEvent} */ (event).detail;
+        if (type === "form_error") errors.push(props.type);
+      };
+      document.addEventListener(TRACK_EVENT, listener);
+      const { signals } = neverAnswer();
+      setup();
+      fillValid();
+      type("¿Qué tienes en mente?", "Hola");
+      fireEvent.click(screen.getByRole("button", { name: "Enviar" }));
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(SEND_TIMEOUT_MS - 1);
+      });
+      expect(screen.getByRole("button", { name: "Enviando…" })).toBeDisabled();
+      expect(signals[0].aborted).toBe(false);
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(1);
+      });
+      document.removeEventListener(TRACK_EVENT, listener);
+      expect(signals[0].aborted).toBe(true);
+      expect(screen.getByRole("status")).toHaveTextContent(/No pudimos enviar/);
+      expect(
+        screen.getByRole("link", { name: "Escribir por WhatsApp" }),
+      ).toHaveAttribute("href", "https://wa.me/528180171904");
+      expect(screen.getByRole("button", { name: "Enviar" })).toBeEnabled();
+      expect(screen.getByLabelText("Nombre")).toHaveValue("Ana García");
+      expect(screen.getByLabelText("¿Qué tienes en mente?")).toHaveValue(
+        "Hola",
+      );
+      expect(screen.getByLabelText(/He leído y acepto/)).toBeChecked();
+      expect(errors).toEqual(["timeout"]);
+    });
+
+    it("does not let the fields change while sending", async () => {
+      neverAnswer();
+      setup();
+      fillValid();
+      fireEvent.click(screen.getByRole("button", { name: "Enviar" }));
+      await waitFor(() => expect(fetch).toHaveBeenCalled());
+
+      const name = screen.getByLabelText("Nombre");
+      expect(name).toHaveAttribute("readonly");
+      expect(screen.getByLabelText("¿Qué tienes en mente?")).toHaveAttribute(
+        "readonly",
+      );
+      expect(document.getElementById("contact-form")).toHaveAttribute(
+        "aria-busy",
+        "true",
+      );
+      type("Nombre", "Otro nombre");
+      fireEvent.change(screen.getByLabelText(/Servicio de interés/), {
+        target: { value: "shiatsu" },
+      });
+      fireEvent.click(screen.getByLabelText(/He leído y acepto/));
+      expect(name).toHaveValue("Ana García");
+      expect(screen.getByLabelText(/Servicio de interés/)).toHaveValue("");
+      expect(screen.getByLabelText(/He leído y acepto/)).toBeChecked();
+      expect(window.location.search).toBe("");
+    });
+  });
+
+  it("stops the time limit once the answer arrives", async () => {
+    vi.useFakeTimers();
+    vi.mocked(fetch).mockResolvedValue(
+      /** @type {Response} */ ({
+        ok: true,
+        json: async () => ({ success: true }),
+      }),
+    );
+    setup();
+    fillValid();
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Enviar" }));
+    });
+    const [, options] = vi.mocked(fetch).mock.calls[0];
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(SEND_TIMEOUT_MS * 2);
+    });
+    expect(options?.signal?.aborted).toBe(false);
+    expect(document.querySelector("dialog")).toHaveAttribute("open");
+  });
+
+  describe("the draft", () => {
+    /**
+     * Reads what the form saved in the tab.
+     * @returns {Record<string, string> | null} The draft, or null when there is none.
+     */
+    const saved = () =>
+      JSON.parse(sessionStorage.getItem("contact-draft") ?? "null");
+
+    it("gives back what was typed when the page is opened again, never the consent", () => {
+      const first = setup();
+      type("Nombre", "Ana García");
+      type("Teléfono", "8112345678");
+      type("¿Qué tienes en mente?", "Hola");
+      fireEvent.change(screen.getByLabelText(/Cómo prefieres/), {
+        target: { value: "phone" },
+      });
+      fireEvent.change(screen.getByLabelText(/Servicio de interés/), {
+        target: { value: "shiatsu" },
+      });
+      fireEvent.change(screen.getByLabelText(/Duración de la sesión/), {
+        target: { value: "90" },
+      });
+      fireEvent.click(screen.getByLabelText(/He leído y acepto/));
+      expect(saved()).not.toHaveProperty("consent");
+      first.unmount();
+
+      // The other language, with no service in the address: the draft brings it.
+      window.history.replaceState({}, "", "/en/contact");
+      setup({ lang: "en" });
+      expect(screen.getByLabelText("Name")).toHaveValue("Ana García");
+      expect(screen.getByLabelText("Phone")).toHaveValue("8112345678");
+      expect(screen.getByLabelText("What do you have in mind?")).toHaveValue(
+        "Hola",
+      );
+      expect(screen.getByLabelText(/How would you like/)).toHaveValue("phone");
+      expect(screen.getByLabelText(/Service of interest/)).toHaveValue(
+        "shiatsu",
+      );
+      expect(screen.getByLabelText(/Session length/)).toHaveValue("90");
+      expect(screen.getByLabelText(/I have read and accept/)).not.toBeChecked();
+    });
+
+    it("lets the service in the address win over the one in the draft", () => {
+      const first = setup();
+      type("Nombre", "Ana García");
+      fireEvent.change(screen.getByLabelText(/Servicio de interés/), {
+        target: { value: "shiatsu" },
+      });
+      first.unmount();
+
+      window.history.replaceState({}, "", "/contact?service=prenatal");
+      setup();
+      expect(screen.getByLabelText(/Servicio de interés/)).toHaveValue(
+        "prenatal",
+      );
+      expect(screen.getByLabelText("Nombre")).toHaveValue("Ana García");
+    });
+
+    it("ignores a service or a reply method that does not exist", () => {
+      sessionStorage.setItem(
+        "contact-draft",
+        JSON.stringify({ name: "Ana", service: "nope", method: "fax" }),
+      );
+      setup();
+      expect(screen.getByLabelText("Nombre")).toHaveValue("Ana");
+      expect(screen.getByLabelText(/Servicio de interés/)).toHaveValue("");
+      expect(screen.getByLabelText(/Cómo prefieres/)).toHaveValue("whatsapp");
+    });
+
+    it("is removed once the message was sent", async () => {
+      vi.mocked(fetch).mockResolvedValue(
+        /** @type {Response} */ ({
+          ok: true,
+          json: async () => ({ success: true }),
+        }),
+      );
+      setup();
+      fillValid();
+      expect(saved()).toMatchObject({ name: "Ana García" });
+      fireEvent.click(screen.getByRole("button", { name: "Enviar" }));
+      await waitFor(() =>
+        expect(document.querySelector("dialog")).toHaveAttribute("open"),
+      );
+      expect(saved()).toBeNull();
+      fireEvent.click(screen.getByRole("button", { name: "Cerrar" }));
+      expect(saved()).toBeNull();
+    });
+
+    it("stays when sending fails", async () => {
+      vi.mocked(fetch).mockRejectedValue(new Error("offline"));
+      setup();
+      fillValid();
+      fireEvent.click(screen.getByRole("button", { name: "Enviar" }));
+      await waitFor(() =>
+        expect(screen.getByRole("status")).toHaveTextContent(
+          /No pudimos enviar/,
+        ),
+      );
+      expect(saved()).toMatchObject({ name: "Ana García" });
+    });
+  });
+
+  it("writes the chosen service in the address, and removes it when it is cleared", () => {
+    setup();
+    const service = screen.getByLabelText(/Servicio de interés/);
+    fireEvent.change(service, { target: { value: "shiatsu" } });
+    expect(window.location.search).toBe("?service=shiatsu");
+    fireEvent.change(service, { target: { value: "" } });
+    expect(window.location.search).toBe("");
+  });
+
+  it("opens the privacy notice in a new tab, so the form stays as it is", () => {
+    setup();
+    const link = screen.getByRole("link", { name: "Aviso de Privacidad" });
+    expect(link).toHaveAttribute("target", "_blank");
+    expect(link).toHaveAttribute("rel", "noopener noreferrer");
+  });
+
+  it("offers WhatsApp and the phone in the server HTML, until the form comes to life", () => {
+    const html = renderToString(
+      <ContactForm
+        lang="es"
+        web3formsKey="test-key"
+        siteName="Masajes Relax Monterrey"
+        services={services}
+        whatsappUrl="https://wa.me/528180171904"
+        phone="+52 81 8017 1904"
+        phoneHref="tel:+528180171904"
+        privacyHref="/aviso-de-privacidad"
+      />,
+    );
+    const page = document.createElement("div");
+    page.innerHTML = html;
+    const fallback = page.querySelector(".cf__fallback");
+    expect(fallback).toHaveTextContent(/tardando en cargar/);
+    expect(
+      Array.from(fallback?.querySelectorAll("a") ?? []).map((a) =>
+        a.getAttribute("href"),
+      ),
+    ).toEqual(["https://wa.me/528180171904", "tel:+528180171904"]);
+    expect(page.querySelector("noscript")).toBeNull();
+
+    setup();
+    expect(document.querySelector(".cf__fallback")).toBeNull();
+  });
+
   it("says the form is unavailable when there is no access key", () => {
     setup({ web3formsKey: "" });
     fillValid();
@@ -375,6 +648,8 @@ describe("ContactForm", () => {
         siteName="Masajes Relax Monterrey"
         services={[...services]}
         whatsappUrl="https://wa.me/528180171904"
+        phone="+52 81 8017 1904"
+        phoneHref="tel:+528180171904"
         privacyHref="/aviso-de-privacidad"
       />,
     );
@@ -438,6 +713,8 @@ describe("ContactForm", () => {
           siteName="Masajes Relax Monterrey"
           services={services}
           whatsappUrl="https://wa.me/528180171904"
+          phone="+52 81 8017 1904"
+          phoneHref="tel:+528180171904"
           privacyHref="/aviso-de-privacidad"
         />
       );

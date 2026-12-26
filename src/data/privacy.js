@@ -6,7 +6,7 @@
 import { site } from "../config/site.js";
 
 /** Date of the last change, as `YYYY-MM-DD`. Update it whenever the text changes. */
-export const privacyUpdated = "2026-10-30";
+export const privacyUpdated = "2026-12-24";
 
 /**
  * @typedef {object} PrivacySection
@@ -95,7 +95,7 @@ export const privacy = {
         id: "cookies",
         heading: "7. Cookies y tecnologías de rastreo",
         paragraphs: [
-          "Este sitio no usa cookies de publicidad ni de seguimiento. Solo guarda en tu navegador tu preferencia de idioma, para recordar si prefieres español o inglés. Si en el futuro agregamos cookies, actualizaremos este aviso y te pediremos tu consentimiento cuando sea necesario.",
+          "Este sitio no usa cookies de publicidad ni de seguimiento. Solo guarda en tu navegador tu preferencia de idioma, para recordar si prefieres español o inglés, y lo que escribes en el formulario de contacto mientras la pestaña sigue abierta, para que no lo pierdas si recargas la página o cambias de idioma. Ese borrador no sale de tu navegador y se borra al enviar el mensaje o al cerrar la pestaña. Si en el futuro agregamos cookies, actualizaremos este aviso y te pediremos tu consentimiento cuando sea necesario.",
         ],
       },
       {
@@ -192,7 +192,7 @@ export const privacy = {
         id: "cookies",
         heading: "7. Cookies and tracking",
         paragraphs: [
-          "This site does not use advertising or tracking cookies. It only stores your language preference in your browser, to remember whether you prefer Spanish or English. If we add cookies in the future, we will update this notice and ask for your consent when needed.",
+          "This site does not use advertising or tracking cookies. It only stores in your browser your language preference, to remember whether you prefer Spanish or English, and what you type in the contact form while the tab stays open, so you do not lose it if you reload the page or change language. That draft does not leave your browser and is deleted when you send the message or close the tab. If we add cookies in the future, we will update this notice and ask for your consent when needed.",
         ],
       },
       {

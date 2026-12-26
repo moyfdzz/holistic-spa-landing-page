@@ -341,20 +341,22 @@ test.describe("privacy notice", () => {
       page.getByRole("heading", { name: /Responsable del tratamiento/ }),
     ).toBeVisible();
 
+    // From the form the notice opens in a new tab, so what was typed is not lost.
     await page.goto("/contact");
-    await page
-      .locator("form")
-      .getByRole("link", { name: "Aviso de Privacidad" })
-      .click();
-    await expect(page).toHaveURL(/\/aviso-de-privacidad$/);
+    await expect(
+      page.locator("form").getByRole("link", { name: "Aviso de Privacidad" }),
+    ).toHaveAttribute("href", "/aviso-de-privacidad");
 
     await page.goto("/en/contact");
-    await page
-      .locator("form")
-      .getByRole("link", { name: "Privacy Notice" })
-      .click();
-    await expect(page).toHaveURL(/\/en\/privacy-notice$/);
-    await expect(page.locator("h1")).toHaveText("Privacy Notice");
+    const [notice] = await Promise.all([
+      page.waitForEvent("popup"),
+      page
+        .locator("form")
+        .getByRole("link", { name: "Privacy Notice" })
+        .click(),
+    ]);
+    await expect(notice).toHaveURL(/\/en\/privacy-notice$/);
+    await expect(notice.locator("h1")).toHaveText("Privacy Notice");
   });
 
   test("the language switch goes to the same notice in the other language", async ({

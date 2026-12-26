@@ -1,5 +1,10 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { getSavedLang, initLanguage, saveLang } from "./language.js";
+import {
+  getSavedLang,
+  initLanguage,
+  saveLang,
+  withServiceAndSection,
+} from "./language.js";
 
 const markup = `
   <a data-lang-link="es" href="/contact">ES</a>
@@ -12,7 +17,7 @@ const markup = `
 describe("initLanguage", () => {
   beforeEach(() => {
     localStorage.clear();
-    window.location.hash = "";
+    window.history.replaceState({}, "", "/contact");
     document.body.innerHTML = markup;
   });
 
@@ -22,6 +27,33 @@ describe("initLanguage", () => {
     expect(
       document.querySelector('[data-lang-link="en"]')?.getAttribute("href"),
     ).toBe("/en/contact#faq");
+  });
+
+  it("keeps the service of the address when switching language", () => {
+    window.history.replaceState({}, "", "/contact?service=shiatsu&x=1#faq");
+    initLanguage(document, "es-MX");
+    expect(
+      document.querySelector('[data-lang-link="en"]')?.getAttribute("href"),
+    ).toBe("/en/contact?service=shiatsu#faq");
+  });
+
+  it("follows a service chosen after the page loaded", () => {
+    initLanguage(document, "es-MX");
+    const link = document.querySelector('a[data-lang-link="en"]');
+    expect(link?.getAttribute("href")).toBe("/en/contact");
+
+    window.history.replaceState({}, "", "/contact?service=prenatal");
+    link?.addEventListener("click", (event) => event.preventDefault());
+    link?.dispatchEvent(
+      new MouseEvent("click", { bubbles: true, cancelable: true }),
+    );
+    expect(link?.getAttribute("href")).toBe("/en/contact?service=prenatal");
+
+    window.history.replaceState({}, "", "/contact");
+    link?.dispatchEvent(
+      new MouseEvent("click", { bubbles: true, cancelable: true }),
+    );
+    expect(link?.getAttribute("href")).toBe("/en/contact");
   });
 
   it("remembers the choice when a language link is clicked", () => {
@@ -65,5 +97,28 @@ describe("initLanguage", () => {
       links: 0,
       suggested: false,
     });
+  });
+});
+
+describe("withServiceAndSection", () => {
+  it("adds the service and the section, and nothing else of the address", () => {
+    expect(withServiceAndSection("/en/contact", "?service=shiatsu", "")).toBe(
+      "/en/contact?service=shiatsu",
+    );
+    expect(withServiceAndSection("/en/", "?utm=x", "#services")).toBe(
+      "/en/#services",
+    );
+    expect(withServiceAndSection("/en/contact", "", "")).toBe("/en/contact");
+  });
+
+  it("encodes what the address brings", () => {
+    expect(withServiceAndSection("/en/contact", "?service=a%26b=c", "")).toBe(
+      "/en/contact?service=a%26b%3Dc",
+    );
+  });
+
+  it("keeps the section of the link when the address has none", () => {
+    expect(withServiceAndSection("/en/#faq", "", "")).toBe("/en/#faq");
+    expect(withServiceAndSection("/en/#faq", "", "#about")).toBe("/en/#about");
   });
 });

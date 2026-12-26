@@ -1,5 +1,5 @@
 /**
- * Language switcher behavior: keeps the `#section` when switching language,
+ * Language switcher behavior: keeps the `#section` and the chosen service when switching language,
  * remembers the visitor's choice, and offers English once to visitors whose
  * browser is in English. It never redirects on its own.
  * @module scripts/language
@@ -32,6 +32,26 @@ export function saveLang(lang) {
 }
 
 /**
+ * Adds the service chosen in the address (`?service=`) and the `#section` to a language
+ * link, so the other language opens with the same service and in the same place.
+ * @param {string} href - The address of the link, as written in the page.
+ * @param {string} search - The query of the current address, for example `?service=shiatsu`.
+ * @param {string} hash - The section of the current address, for example `#faq`.
+ * @returns {string} The address to go to.
+ */
+export function withServiceAndSection(href, search, hash) {
+  const [address, ownSection] = href.split("#");
+  const [path, ownQuery = ""] = address.split("?");
+  const query = new URLSearchParams(ownQuery);
+  const service = new URLSearchParams(search).get("service");
+  if (service) query.set("service", service);
+  else query.delete("service");
+  const text = query.toString();
+  const section = hash || (ownSection ? `#${ownSection}` : "");
+  return path + (text ? `?${text}` : "") + section;
+}
+
+/**
  * Wires up the language links and the English suggestion.
  * @param {Document} [root] - The document to work on.
  * @param {string} [browserLanguage] - The browser language, for example `en-US`.
@@ -42,12 +62,25 @@ export function initLanguage(
   browserLanguage = globalThis.navigator?.language ?? "",
 ) {
   const links = Array.from(root.querySelectorAll("[data-lang-link]"));
-  const hash = root.defaultView?.location.hash ?? "";
 
   links.forEach((link) => {
-    const base = link.getAttribute("href")?.split("#")[0] ?? "";
-    if (hash) link.setAttribute("href", base + hash);
+    const base = link.getAttribute("href") ?? "";
+    /** Points the link at the same service and section as the current address. */
+    const follow = () => {
+      const location = root.defaultView?.location;
+      link.setAttribute(
+        "href",
+        withServiceAndSection(
+          base,
+          location?.search ?? "",
+          location?.hash ?? "",
+        ),
+      );
+    };
+    follow();
     link.addEventListener("click", () => {
+      // The contact form changes the service in the address after the page loaded.
+      follow();
       saveLang(link.getAttribute("data-lang-link") ?? "");
     });
   });
