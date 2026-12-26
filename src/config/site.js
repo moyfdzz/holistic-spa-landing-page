@@ -16,6 +16,7 @@
  * @property {string} region - State and country of the service area.
  * @property {{ opens: string, closes: string }} hours - Opening hours, every day, as `HH:MM` in 24-hour time.
  * @property {number} foundedYear - Year the business started.
+ * @property {{ name: string }} therapist - The person who gives every massage. Name only, no photo (owner's decision, REL-80).
  * @property {{ instagram: string, facebook: string }} socials - Social media profile URLs.
  * @property {string} url - Production address of the site, without a trailing slash.
  * @property {string} [googleSiteVerification] - Verification code of Google Search Console (public by design). When empty, the tag is not added.
@@ -37,6 +38,7 @@ export const site = {
   region: "Nuevo León, México",
   hours: { opens: "08:00", closes: "22:00" },
   foundedYear: 2017,
+  therapist: { name: "Rocío Zárate" },
   socials: {
     instagram: "https://www.instagram.com/masajesrelax.mty/",
     facebook: "https://www.facebook.com/masajesrelax.mty",

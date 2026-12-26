@@ -138,6 +138,12 @@ const jsonLd = [
 
         <section aria-labelledby="session-title">
           <h2 id="session-title">{t("servicePage.sessionTitle")}</h2>
+          <p data-who-attends>
+            {t("servicePage.who", {
+              name: site.therapist.name,
+              year: site.foundedYear,
+            })}
+          </p>
           <ol class="service__steps">
             <li>{t("servicePage.step1")}</li>
             <li>{t("servicePage.step2")}</li>

@@ -41,6 +41,16 @@ const t = useTranslations(lang);
         {t("about.lead")}
       </p>
 
+      <div class="about__who" data-who-attends data-reveal>
+        <h3>{t("about.whoTitle")}</h3>
+        <p>
+          {t("about.whoText", {
+            name: site.therapist.name,
+            year: site.foundedYear,
+          })}
+        </p>
+      </div>
+
       <div class="about__stats">
         <div data-reveal style="--reveal-delay: 200ms">
           <Card class="stat">
@@ -122,6 +132,24 @@ const t = useTranslations(lang);
     font-weight: 600;
     line-height: 1.3;
     color: var(--sage-700);
+  }
+
+  .about__who {
+    width: 100%;
+    padding: var(--space-4) var(--space-5);
+    border-left: 4px solid var(--sage-300);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+  }
+
+  .about__who h3 {
+    margin: 0 0 var(--space-2);
+    font-size: var(--text-lg);
+  }
+
+  .about__who p {
+    margin: 0;
+    line-height: 1.6;
   }
 
   .about__stats {
