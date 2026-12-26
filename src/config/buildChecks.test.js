@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   assertFormKey,
   buildChecks,
+  describeBuildEnvironment,
   formKeyState,
   isPublishingBuild,
   pageHasFormKey,
@@ -38,6 +39,29 @@ describe("build checks", () => {
     await expect(assertFormKey(cloudflare, pages(withoutKey))).rejects.toThrow(
       /PUBLIC_WEB3FORMS_ACCESS_KEY is missing in contact\.html/,
     );
+  });
+
+  it("says what the build received, by name and never by value", async () => {
+    expect(
+      describeBuildEnvironment({ WORKERS_CI: "1", PUBLIC_OTHER: "x" }),
+    ).toBe(
+      "The build did not receive PUBLIC_WEB3FORMS_ACCESS_KEY (PUBLIC_ variables it received: PUBLIC_OTHER).",
+    );
+    expect(describeBuildEnvironment({})).toMatch(/it received: none\)/);
+    expect(
+      describeBuildEnvironment({ PUBLIC_WEB3FORMS_ACCESS_KEY: "  " }),
+    ).toMatch(/with an empty value/);
+    const received = describeBuildEnvironment({
+      PUBLIC_WEB3FORMS_ACCESS_KEY: "a-key-value",
+    });
+    expect(received).toMatch(/did not reach the page/);
+    expect(received).not.toContain("a-key-value");
+    await expect(
+      assertFormKey(
+        { ...cloudflare, PUBLIC_WEB3FORMS_ACCESS_KEY: "a-key-value" },
+        pages(withoutKey),
+      ),
+    ).rejects.toThrow(/^The build received PUBLIC_WEB3FORMS_ACCESS_KEY, but/);
   });
 
   it("checks the page of each language", async () => {

@@ -44,6 +44,26 @@ export function pageHasFormKey(html) {
 }
 
 /**
+ * Says what the build received, so a failed build shows whether the setting is missing
+ * in Cloudflare or was lost on the way to the page. Names only, never a value.
+ * @param {Record<string, string | undefined>} env - The environment of the build.
+ * @returns {string} One sentence for the error message.
+ */
+export function describeBuildEnvironment(env) {
+  const value = env[FORM_KEY_NAME];
+  if (value === undefined) {
+    const names = Object.keys(env)
+      .filter((name) => name.startsWith("PUBLIC_"))
+      .sort();
+    const seen = names.length > 0 ? names.join(", ") : "none";
+    return `The build did not receive ${FORM_KEY_NAME} (PUBLIC_ variables it received: ${seen}).`;
+  }
+  if (!value.trim())
+    return `The build received ${FORM_KEY_NAME} with an empty value.`;
+  return `The build received ${FORM_KEY_NAME}, but its value did not reach the page.`;
+}
+
+/**
  * Stops a build that would publish a contact form that cannot send. Without the key the
  * visitor only finds out after filling in the form.
  * @param {Record<string, string | undefined>} env - The environment of the build.
@@ -66,7 +86,8 @@ export async function assertFormKey(env, readPage) {
     }
     if (pageHasFormKey(html)) continue;
     throw new Error(
-      `${FORM_KEY_NAME} is missing in ${page}, so the contact form could not send ` +
+      `${describeBuildEnvironment(env)} ` +
+        `${FORM_KEY_NAME} is missing in ${page}, so the contact form could not send ` +
         "messages. Set it in Cloudflare (Workers & Pages, the Worker, Settings, " +
         "Builds, Variables and secrets) and run the build again. Production and " +
         "Previews Base each have their own list: set it in the one this build used.",
