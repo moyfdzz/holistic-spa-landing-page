@@ -91,6 +91,10 @@ describe("buildLocalBusiness", () => {
     expect(data.employee).toEqual({ "@type": "Person", name: "Rocío Zárate" });
   });
 
+  it("names the therapist as the founder too, with her name only", () => {
+    expect(data.founder).toEqual({ "@type": "Person", name: "Rocío Zárate" });
+  });
+
   it("leaves out properties that a business does not have", () => {
     expect(data).not.toHaveProperty("inLanguage");
   });

@@ -983,6 +983,10 @@ test.describe("who attends", () => {
       "@type": "Person",
       name: "Rocío Zárate",
     });
+    expect(business.founder).toEqual({
+      "@type": "Person",
+      name: "Rocío Zárate",
+    });
     await expect(page.locator("#FAQ")).toContainText(
       "Siempre te atiende la misma persona: Rocío Zárate",
     );
