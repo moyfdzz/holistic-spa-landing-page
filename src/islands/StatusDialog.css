@@ -50,27 +50,58 @@
   line-height: 1.55;
 }
 
-.sd__close {
+.sd__actions {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+.sd__button {
+  display: inline-grid;
+  place-items: center;
   min-width: 10rem;
   min-height: 2.75rem;
-  margin-top: var(--space-3);
   padding: 0.6rem 1.5rem;
-  border: 0;
+  border: 2px solid var(--sage-700);
   border-radius: var(--radius-pill);
   background: var(--sage-700);
   color: #fff;
   font: inherit;
   font-weight: 700;
+  text-decoration: none;
   cursor: pointer;
 }
 
-.sd__close:hover {
+.sd__button:hover {
+  border-color: var(--sage-800);
   background: var(--sage-800);
 }
 
-.sd__close:focus-visible {
+.sd__button--secondary {
+  border-color: transparent;
+  background: transparent;
+  color: var(--sage-800);
+}
+
+.sd__button--secondary:hover {
+  border-color: var(--sage-100);
+  background: var(--sage-100);
+}
+
+.sd__button:focus-visible {
   outline: 3px solid var(--color-focus);
   outline-offset: 3px;
+}
+
+/* A failure: the colours of the error line under the form. */
+.sd--error .sd__icon {
+  background: #fbe9e5;
+  color: var(--color-danger);
+}
+
+.sd--error .sd__title {
+  color: #7d2a1b;
 }
 
 /* Phones: a sheet that slides up from the bottom edge. */

@@ -114,6 +114,7 @@
     "success": "¡Gracias! Recibimos tu mensaje y te responderemos lo antes posible.",
     "failure": "No pudimos enviar tu mensaje. Inténtalo de nuevo o escríbenos por WhatsApp.",
     "unavailable": "El formulario no está disponible por ahora. Escríbenos por WhatsApp y con gusto te atendemos.",
+    "failureTitle": "Mensaje no enviado",
     "whatsappCta": "Escribir por WhatsApp",
     "successTitle": "¡Mensaje enviado!",
     "close": "Cerrar",

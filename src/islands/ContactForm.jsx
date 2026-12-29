@@ -8,7 +8,7 @@ import {
   validateContactForm,
 } from "../utils/contactValidation.js";
 import { track } from "../utils/track.js";
-import SuccessDialog from "./SuccessDialog.jsx";
+import StatusDialog from "./StatusDialog.jsx";
 
 const ENDPOINT = "https://api.web3forms.com/submit";
 
@@ -104,8 +104,9 @@ function readEarlyValues(form) {
  */
 
 /**
- * The contact form: inline translated errors, loading, error states and a
- * confirmation dialog in the visitor's language. Sending only happens through
+ * The contact form: inline translated errors, a loading state, and a dialog in the
+ * visitor's language that confirms a sent message or shows a failure with a WhatsApp
+ * link. Sending only happens through
  * JavaScript, so the visitor never leaves the site for a Web3Forms page.
  * @param {ContactFormProps} props - What the form needs.
  * @returns {import("react").JSX.Element} The form.
@@ -123,6 +124,7 @@ export default function ContactForm({
   const t = useTranslations(lang);
   const formRef = useRef(/** @type {HTMLFormElement | null} */ (null));
   const messageRef = useRef(/** @type {HTMLParagraphElement | null} */ (null));
+  const submitRef = useRef(/** @type {HTMLButtonElement | null} */ (null));
   const started = useRef(false);
   const [values, setValues] = useState({
     name: "",
@@ -142,6 +144,8 @@ export default function ContactForm({
       "idle"
     ),
   );
+  // The failure dialog closes while the failure stays under the form, so it has its own state.
+  const [failureOpen, setFailureOpen] = useState(false);
   const [enhanced, setEnhanced] = useState(false);
 
   /** Reports once that the visitor started to fill the form. */
@@ -203,14 +207,26 @@ export default function ContactForm({
     if (enhanced) saveDraft(values);
   }, [enhanced, values]);
 
-  useEffect(() => {
-    // The message can end below the screen, and the send button that had the focus is
-    // disabled while sending: take the visitor to what happened.
-    if (status !== "error" && status !== "unavailable") return;
-    const message = messageRef.current;
-    message?.focus();
-    message?.scrollIntoView?.({ block: "nearest" });
-  }, [status]);
+  /**
+   * Shows a send that failed: in the dialog first, and in the line under the form, which
+   * stays after the dialog is closed.
+   * @param {"error" | "unavailable"} kind - Whether the send failed or the form has no key.
+   */
+  const fail = (kind) => {
+    setStatus(kind);
+    setFailureOpen(true);
+  };
+
+  /**
+   * Closes the failure dialog and takes the visitor back to the form. The send button was
+   * disabled while sending, so the browser may have nowhere to give the focus back to.
+   */
+  const closeFailure = () => {
+    setFailureOpen(false);
+    submitRef.current?.focus();
+    // The line can end below the screen: it has the WhatsApp link.
+    messageRef.current?.scrollIntoView?.({ block: "nearest" });
+  };
 
   /**
    * Updates one value and clears its error. The reply method decides which of email and
@@ -249,6 +265,9 @@ export default function ContactForm({
    */
   const handleSubmit = async (event) => {
     event.preventDefault();
+    // Where the dialog is not modal (a browser without `showModal`) the form can be sent
+    // with the failure still open: the new send starts clean.
+    setFailureOpen(false);
     const result = validateContactForm(values, lang);
     setErrors(result.errors);
     if (!result.valid) {
@@ -260,7 +279,7 @@ export default function ContactForm({
     }
     if (!web3formsKey) {
       track("form_error", { type: "unavailable" });
-      setStatus("unavailable");
+      fail("unavailable");
       return;
     }
 
@@ -310,13 +329,13 @@ export default function ContactForm({
         }));
       } else {
         track("form_error", { type: "service" });
-        setStatus("error");
+        fail("error");
       }
     } catch {
       track("form_error", {
         type: controller.signal.aborted ? "timeout" : "network",
       });
-      setStatus("error");
+      fail("error");
     } finally {
       clearTimeout(timer);
     }
@@ -351,6 +370,10 @@ export default function ContactForm({
     services.find((service) => service.slug === values.service)?.durations ??
     [];
   const sending = status === "submitting";
+  const failed = status === "error" || status === "unavailable";
+  const failureText = t(
+    status === "unavailable" ? "contact.unavailable" : "contact.failure",
+  );
   const emailRequired = values.method === "email";
   const emailSuggestion = suggestEmail(values.email);
 
@@ -533,6 +556,7 @@ export default function ContactForm({
       </div>
 
       <button
+        ref={submitRef}
         type="submit"
         className="cf__submit"
         disabled={sending || !enhanced}
@@ -552,7 +576,7 @@ export default function ContactForm({
         </p>
       )}
 
-      <SuccessDialog
+      <StatusDialog
         open={status === "success"}
         title={t("contact.successTitle")}
         message={t("contact.success")}
@@ -560,14 +584,22 @@ export default function ContactForm({
         onClose={() => setStatus("idle")}
       />
 
-      <div className="cf__status" role="status" aria-live="polite">
-        {(status === "error" || status === "unavailable") && (
-          <p
-            ref={messageRef}
-            tabIndex={-1}
-            className="cf__message cf__message--error"
-          >
-            {t(status === "error" ? "contact.failure" : "contact.unavailable")}
+      <StatusDialog
+        variant="error"
+        open={failureOpen}
+        title={t("contact.failureTitle")}
+        message={failureText}
+        action={{ href: whatsappUrl, label: t("contact.whatsappCta") }}
+        closeLabel={t("contact.close")}
+        onClose={closeFailure}
+      />
+
+      {/* Not a live region: the dialog already announced the failure, and this line is
+          what stays of it once the dialog is closed. */}
+      <div className="cf__status">
+        {failed && (
+          <p ref={messageRef} className="cf__message cf__message--error">
+            {failureText}
             <a href={whatsappUrl} target="_blank" rel="noopener noreferrer">
               {t("contact.whatsappCta")}
             </a>
