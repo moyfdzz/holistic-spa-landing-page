@@ -1,1 +1,9 @@
 npx lint-staged
+
+# Secret scan of the staged changes (REL-86). CI runs the same tool on every push, but by then
+# the secret is already public. Without gitleaks installed the commit goes on with a warning.
+if command -v gitleaks >/dev/null 2>&1; then
+  gitleaks git --pre-commit --staged --redact --no-banner
+else
+  echo "gitleaks is not installed: the staged changes were not scanned for secrets (CI still does)."
+fi
