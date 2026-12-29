@@ -83,6 +83,8 @@ export function buildLocalBusiness({ lang, site, services, description }) {
     telephone: site.phone,
     foundingDate: String(site.foundedYear),
     // Name only: no photo or other personal data (REL-80).
+    // The therapist founded the business and is who attends (owner, 2026-12-28).
+    founder: { "@type": "Person", name: site.therapist.name },
     employee: { "@type": "Person", name: site.therapist.name },
     address: {
       "@type": "PostalAddress",
