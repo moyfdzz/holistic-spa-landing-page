@@ -9,7 +9,7 @@ Rewrite `CLAUDE.local.md` (ignored by git) in the root of the main checkout with
    - **Where we are:** branch, last commit on `main`, open PRs, the ticket In Progress or In Review and its status, the last migration applied in production (if the owner said so).
    - **Doing now:** the step we were in, and what the owner was last told or asked to do. If the owner has to do something by hand, say which step and what they had not answered yet.
    - **Next:** the next 1 to 3 things, in order, with the ticket numbers.
-   - **Waiting for the owner:** decisions, as ticket numbers or one line each (at most five; older ones go to their ticket). Things to try in production do **not** go here: check that every merged feature of the session has its line in the pinned ticket REL-65, and add the missing ones there.
+   - **Waiting for the owner:** decisions, as ticket numbers or one line each (at most five; older ones go to their ticket). Things to try in production do **not** go here: check that every ticket merged in the session is in "Por probar" with its steps as a comment, and add the missing comments.
    - **Watch out:** only things that are true today and not in `docs/agent-notes.md` (a flaky check, a ticket left open or closed by mistake, something unverified).
 3. Leave out whatever is in `docs/agent-notes.md`, in `CLAUDE.md` or in the tickets. Point to a ticket instead of copying it.
 4. **Never write a secret or personal data**: no connection string, key, token, email or client name. Names of variables only.
