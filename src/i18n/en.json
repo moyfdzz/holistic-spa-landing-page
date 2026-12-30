@@ -114,6 +114,7 @@
     "success": "Thank you! We received your message and will reply as soon as we can.",
     "failure": "We couldn't send your message. Please try again or message us on WhatsApp.",
     "unavailable": "The form is not available right now. Message us on WhatsApp and we will gladly help.",
+    "failureTitle": "Message not sent",
     "whatsappCta": "Message on WhatsApp",
     "successTitle": "Message sent!",
     "close": "Close",

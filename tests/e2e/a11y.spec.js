@@ -61,6 +61,36 @@ test.describe("accessibility (axe, WCAG 2.2 AA)", () => {
     expect(await seriousProblems(page)).toEqual([]);
   });
 
+  for (const [path, name, send] of [
+    ["/contact", "Nombre", "Enviar"],
+    ["/en/contact", "Name", "Send"],
+  ]) {
+    test(`no serious problems with the send failure window open on ${path}`, async ({
+      page,
+    }) => {
+      // Answered here, so nothing reaches Web3Forms.
+      await page.route("https://api.web3forms.com/**", (route) =>
+        route.abort(),
+      );
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await page.goto(path);
+      await expect(page.getByRole("button", { name: send })).toBeEnabled();
+      await page.getByLabel(name).fill("Ana Prueba");
+      await page.locator("#phone").fill("8112345678");
+      await page.locator("#consent").check();
+      await page.getByRole("button", { name: send }).click();
+      const dialog = page.getByRole("alertdialog");
+      await expect(dialog).toBeVisible();
+      expect(await seriousProblems(page)).toEqual([]);
+
+      // And with the window closed, when the error line under the form is what is left.
+      await dialog.getByRole("button").click();
+      await expect(dialog).toBeHidden();
+      await expect(page.locator(".cf__status .cf__message")).toBeVisible();
+      expect(await seriousProblems(page)).toEqual([]);
+    });
+  }
+
   test("no serious problems with the mobile menu open", async ({
     page,
     isMobile,

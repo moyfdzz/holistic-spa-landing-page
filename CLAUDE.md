@@ -41,7 +41,7 @@ Environment notes:
 - **Commits:** [Conventional Commits](https://www.conventionalcommits.org) with the Linear ticket as scope, for example `feat(REL-54): ...`. Body lines are at most 100 characters (commitlint). Git identity is the owner's (`moyfdzz`, GitHub noreply email), never a bot identity.
 - **Attribution:** no Claude or Anthropic attribution in commits, PR titles, PR bodies or comments. If a tool adds a footer to a PR body, edit it out and tell the owner.
 - **Pull requests:** use `.github/pull_request_template.md`. Open the PR ready for review (not as a draft) and watch CI until it is green. Squash merge only, done by the owner.
-- **Linear:** In Progress when starting, In Review with the PR link, Done after the merge. Linear closes a ticket when its PR merges; reopen it if more work remains.
+- **Linear:** In Progress when starting, In Review with the PR link. The merge moves the ticket to "Por probar" by itself, with the steps for the owner to try as a comment on it; it goes to Done when the owner tried them. Move it back if more work remains.
 - **Code:** JSDoc on exported functions, tests next to the code (`*.test.js`), both languages for every text, links through `getLocalizedPath`.
 - **Public pages:** canonical addresses have no trailing slash except the home pages (`/` and `/en/`). Use `publicPath` for the current page's address.
 
@@ -61,4 +61,4 @@ Environment notes:
 - What an agent must know that does not change between sessions (the owner, the flow of a ticket, traps of the tools): `docs/agent-notes.md`. Read it before writing code.
 - The state of the day: `CLAUDE.local.md` (ignored by git), rewritten by `/handoff` at the end of a session.
 - Slash commands for repeated flows: `.claude/commands/` (`/start-ticket`, `/check-all`, `/open-pr`, `/handoff`). A hook in `.claude/settings.json` formats each file an agent writes.
-- Pending facts from the business owner: Linear REL-53. What the owner still has to try in production: Linear REL-65 (pinned).
+- Pending facts from the business owner: Linear REL-53. What the owner still has to try in production: the Linear tickets in the state "Por probar".

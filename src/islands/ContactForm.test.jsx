@@ -5,6 +5,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { hydrateRoot } from "react-dom/client";
 // eslint-disable-next-line no-restricted-imports -- React's renderer, not code of src/server.
@@ -49,6 +50,25 @@ function setup(props = {}) {
  */
 function type(label, value) {
   fireEvent.change(screen.getByLabelText(label), { target: { value } });
+}
+
+/**
+ * Waits for the window that shows a failed send.
+ * @param {string} [name] - Its heading.
+ * @returns {Promise<HTMLElement>} The open window.
+ */
+async function failureDialog(name = "Mensaje no enviado") {
+  const dialog = await screen.findByRole("alertdialog", { name });
+  expect(dialog).toHaveAttribute("open");
+  return dialog;
+}
+
+/**
+ * Finds the line that stays under the form after a failed send.
+ * @returns {HTMLElement} The container of the line. Empty when nothing failed.
+ */
+function failureLine() {
+  return /** @type {HTMLElement} */ (document.querySelector(".cf__status"));
 }
 
 /** Fills every required field with valid values, with email as the reply method. */
@@ -281,7 +301,7 @@ describe("ContactForm", () => {
     expect(document.querySelector("dialog")).not.toHaveAttribute("open");
   });
 
-  it("shows a retry message with a WhatsApp link when sending fails", async () => {
+  it("opens a window with the failure and a WhatsApp button when sending fails", async () => {
     vi.mocked(fetch).mockResolvedValue(
       /** @type {Response} */ ({
         ok: false,
@@ -291,33 +311,157 @@ describe("ContactForm", () => {
     setup();
     fillValid();
     fireEvent.click(screen.getByRole("button", { name: "Enviar" }));
-    await waitFor(() =>
-      expect(screen.getByRole("status")).toHaveTextContent(/No pudimos enviar/),
-    );
+
+    const dialog = await failureDialog();
+    expect(dialog).toHaveAccessibleDescription(/No pudimos enviar/);
+    const whatsapp = within(dialog).getByRole("link", {
+      name: "Escribir por WhatsApp",
+    });
+    expect(whatsapp).toHaveAttribute("href", "https://wa.me/528180171904");
+    expect(whatsapp).toHaveAttribute("target", "_blank");
+    expect(whatsapp).toHaveAttribute("rel", "noopener noreferrer");
     expect(
-      screen.getByRole("link", { name: "Escribir por WhatsApp" }),
-    ).toHaveAttribute("href", "https://wa.me/528180171904");
+      within(dialog).getByRole("button", { name: "Cerrar" }),
+    ).toBeInTheDocument();
+    // The confirmation is another window, and it stays closed.
+    expect(document.querySelectorAll("dialog[open]")).toHaveLength(1);
+    expect(screen.queryByText("¡Mensaje enviado!")).toBeNull();
     expect(screen.getByLabelText("Nombre")).toHaveValue("Ana García");
   });
 
-  it("shows the same retry message when the network fails", async () => {
+  it("shows the same window when the network fails", async () => {
     vi.mocked(fetch).mockRejectedValue(new Error("offline"));
     setup();
     fillValid();
     fireEvent.click(screen.getByRole("button", { name: "Enviar" }));
-    await waitFor(() =>
-      expect(screen.getByRole("status")).toHaveTextContent(/No pudimos enviar/),
+    expect(await failureDialog()).toHaveAccessibleDescription(
+      /No pudimos enviar/,
     );
   });
 
-  it("moves the focus to the message when sending fails", async () => {
+  it("keeps the failure under the form after the window is closed, and goes back to Send", async () => {
+    vi.mocked(fetch).mockRejectedValue(new Error("offline"));
+    setup();
+    fillValid();
+    type("¿Qué tienes en mente?", "Hola");
+    fireEvent.click(screen.getByRole("button", { name: "Enviar" }));
+    const dialog = await failureDialog();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cerrar" }));
+
+    await waitFor(() => expect(dialog).not.toHaveAttribute("open"));
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(failureLine()).toHaveTextContent(/No pudimos enviar/);
+    expect(
+      within(failureLine()).getByRole("link", {
+        name: "Escribir por WhatsApp",
+      }),
+    ).toHaveAttribute("href", "https://wa.me/528180171904");
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Enviar" })).toHaveFocus(),
+    );
+    expect(screen.getByLabelText("Nombre")).toHaveValue("Ana García");
+    expect(screen.getByLabelText("¿Qué tienes en mente?")).toHaveValue("Hola");
+    expect(screen.getByLabelText(/He leído y acepto/)).toBeChecked();
+  });
+
+  it("announces the failure once: the line under the form is not a live region", async () => {
     vi.mocked(fetch).mockRejectedValue(new Error("offline"));
     setup();
     fillValid();
     fireEvent.click(screen.getByRole("button", { name: "Enviar" }));
-    await waitFor(() =>
-      expect(screen.getByText(/No pudimos enviar/)).toHaveFocus(),
+    await failureDialog();
+    expect(failureLine()).toHaveTextContent(/No pudimos enviar/);
+    expect(failureLine()).not.toHaveAttribute("role");
+    expect(failureLine()).not.toHaveAttribute("aria-live");
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("opens the window again when the next send fails too", async () => {
+    vi.mocked(fetch).mockRejectedValue(new Error("offline"));
+    setup();
+    fillValid();
+    fireEvent.click(screen.getByRole("button", { name: "Enviar" }));
+    const dialog = await failureDialog();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cerrar" }));
+    await waitFor(() => expect(dialog).not.toHaveAttribute("open"));
+
+    fireEvent.click(screen.getByRole("button", { name: "Enviar" }));
+    await failureDialog();
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it("clears the failure once a later send works", async () => {
+    vi.mocked(fetch).mockRejectedValueOnce(new Error("offline"));
+    vi.mocked(fetch).mockResolvedValue(
+      /** @type {Response} */ ({
+        ok: true,
+        json: async () => ({ success: true }),
+      }),
     );
+    setup();
+    fillValid();
+    fireEvent.click(screen.getByRole("button", { name: "Enviar" }));
+    const dialog = await failureDialog();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cerrar" }));
+    await waitFor(() => expect(dialog).not.toHaveAttribute("open"));
+
+    fireEvent.click(screen.getByRole("button", { name: "Enviar" }));
+    expect(
+      await screen.findByRole("heading", { name: "¡Mensaje enviado!" }),
+    ).toBeInTheDocument();
+    expect(failureLine()).toBeEmptyDOMElement();
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+  });
+
+  it("on a browser without showModal, takes the visitor to the failure and closes it on the next send", async () => {
+    const showModal = HTMLDialogElement.prototype.showModal;
+    // @ts-expect-error -- an old browser has no such method.
+    HTMLDialogElement.prototype.showModal = undefined;
+    try {
+      vi.mocked(fetch).mockRejectedValueOnce(new Error("offline"));
+      vi.mocked(fetch).mockResolvedValue(
+        /** @type {Response} */ ({
+          ok: true,
+          json: async () => ({ success: true }),
+        }),
+      );
+      setup();
+      fillValid();
+      fireEvent.click(screen.getByRole("button", { name: "Enviar" }));
+      const dialog = await failureDialog();
+      expect(
+        within(dialog).getByRole("link", { name: "Escribir por WhatsApp" }),
+      ).toHaveFocus();
+
+      // Not modal there: the form behind it can be sent again.
+      fireEvent.click(screen.getByRole("button", { name: "Enviar" }));
+      expect(
+        await screen.findByRole("heading", { name: "¡Mensaje enviado!" }),
+      ).toBeInTheDocument();
+      expect(screen.queryByRole("alertdialog")).toBeNull();
+      expect(document.querySelectorAll("dialog[open]")).toHaveLength(1);
+    } finally {
+      HTMLDialogElement.prototype.showModal = showModal;
+    }
+  });
+
+  it("shows the failure window in English on the English page", async () => {
+    vi.mocked(fetch).mockRejectedValue(new Error("offline"));
+    setup({ lang: "en" });
+    type("Name", "Ana García");
+    type("Phone", "8112345678");
+    fireEvent.click(screen.getByLabelText(/I have read and accept/));
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+
+    const dialog = await failureDialog("Message not sent");
+    expect(dialog).toHaveAccessibleDescription(/We couldn't send your message/);
+    expect(
+      within(dialog).getByRole("link", { name: "Message on WhatsApp" }),
+    ).toHaveAttribute("href", "https://wa.me/528180171904");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Close" }));
+    await waitFor(() => expect(dialog).not.toHaveAttribute("open"));
+    expect(failureLine()).toHaveTextContent(/We couldn't send your message/);
   });
 
   describe("while Web3Forms does not answer", () => {
@@ -368,10 +512,14 @@ describe("ContactForm", () => {
       });
       document.removeEventListener(TRACK_EVENT, listener);
       expect(signals[0].aborted).toBe(true);
-      expect(screen.getByRole("status")).toHaveTextContent(/No pudimos enviar/);
+      const dialog = screen.getByRole("alertdialog", {
+        name: "Mensaje no enviado",
+      });
+      expect(dialog).toHaveAccessibleDescription(/No pudimos enviar/);
       expect(
-        screen.getByRole("link", { name: "Escribir por WhatsApp" }),
+        within(dialog).getByRole("link", { name: "Escribir por WhatsApp" }),
       ).toHaveAttribute("href", "https://wa.me/528180171904");
+      expect(failureLine()).toHaveTextContent(/No pudimos enviar/);
       expect(screen.getByRole("button", { name: "Enviar" })).toBeEnabled();
       expect(screen.getByLabelText("Nombre")).toHaveValue("Ana García");
       expect(screen.getByLabelText("¿Qué tienes en mente?")).toHaveValue(
@@ -523,11 +671,7 @@ describe("ContactForm", () => {
       setup();
       fillValid();
       fireEvent.click(screen.getByRole("button", { name: "Enviar" }));
-      await waitFor(() =>
-        expect(screen.getByRole("status")).toHaveTextContent(
-          /No pudimos enviar/,
-        ),
-      );
+      await failureDialog();
       expect(saved()).toMatchObject({ name: "Ana García" });
     });
   });
@@ -576,11 +720,16 @@ describe("ContactForm", () => {
     expect(document.querySelector(".cf__fallback")).toBeNull();
   });
 
-  it("says the form is unavailable when there is no access key", () => {
+  it("says the form is unavailable when there is no access key", async () => {
     setup({ web3formsKey: "" });
     fillValid();
     fireEvent.click(screen.getByRole("button", { name: "Enviar" }));
-    expect(screen.getByRole("status")).toHaveTextContent(/no está disponible/);
+    const dialog = await failureDialog();
+    expect(dialog).toHaveAccessibleDescription(/no está disponible/);
+    expect(
+      within(dialog).getByRole("link", { name: "Escribir por WhatsApp" }),
+    ).toHaveAttribute("href", "https://wa.me/528180171904");
+    expect(failureLine()).toHaveTextContent(/no está disponible/);
     expect(fetch).not.toHaveBeenCalled();
     expect(document.querySelector('input[name="access_key"]')).toBeNull();
   });

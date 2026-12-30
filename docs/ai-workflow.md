@@ -10,7 +10,7 @@ This project is built by one developer with Claude Code (Anthropic's coding agen
 4. **Verify.** The agent runs the same checks as CI (lint, formatting, type check, unit tests, build, end-to-end and Lighthouse) and re-reads its own diff before pushing.
 5. **Review.** For a change to code, the agent runs an automated code review on the local branch before the first push and fixes the valid findings, so the pull request opens once, already reviewed.
 6. **Pull request.** Opened ready for review from the PR template. The agent watches CI and fixes failures that belong to the change. It never skips, disables or quarantines a test to get green. Lessons that will still hold in a month go into `docs/agent-notes.md` in the same pull request.
-7. **Merge.** The owner reviews and squash-merges, then tries the feature in production from a pinned checklist ticket.
+7. **Merge.** The owner reviews and squash-merges. The merge moves the ticket to "Por probar", where it waits with numbered steps as a comment; the owner tries them (before the merge on the Cloudflare preview of the PR when that is possible, in production otherwise) and only then the ticket is Done.
 8. **Handoff.** `/handoff` writes the state of the day to an ignored local file, and the next ticket starts in a new session.
 
 The commands in `.claude/commands/` (`/start-ticket`, `/check-all`, `/open-pr`, `/handoff`) capture the repeated steps.

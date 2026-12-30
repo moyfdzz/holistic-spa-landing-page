@@ -16,6 +16,32 @@ async function fillValid(page) {
   await page.getByLabel(/He leído y acepto/).check();
 }
 
+/**
+ * Checks the window of a failed send: the error, a WhatsApp button and the focus inside.
+ * @param {import("@playwright/test").Page} page - The contact page, after a send failed.
+ * @param {{ title: string, text: string, whatsapp: string }} [texts] - Its texts. Spanish by default.
+ * @returns {Promise<import("@playwright/test").Locator>} The open window.
+ */
+async function expectFailureDialog(
+  page,
+  texts = {
+    title: "Mensaje no enviado",
+    text: "No pudimos enviar tu mensaje",
+    whatsapp: "Escribir por WhatsApp",
+  },
+) {
+  const dialog = page.getByRole("alertdialog", { name: texts.title });
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toContainText(texts.text);
+  const whatsapp = dialog.getByRole("link", { name: texts.whatsapp });
+  await expect(whatsapp).toHaveAttribute("href", /wa\.me/);
+  await expect(whatsapp).toHaveAttribute("target", "_blank");
+  // The window is modal: the focus starts on its main button, not on the page behind.
+  await expect(whatsapp).toBeFocused();
+  await expect(dialog).toBeInViewport();
+  return dialog;
+}
+
 test.describe("contact form: sending", () => {
   test("gives up when Web3Forms does not answer, and keeps what was typed", async ({
     page,
@@ -43,14 +69,18 @@ test.describe("contact form: sending", () => {
     await expect(sending).toBeDisabled();
 
     await page.clock.fastForward(1_500);
+    const dialog = await expectFailureDialog(page);
+    await dialog.getByRole("button", { name: "Cerrar" }).click();
+    await expect(dialog).toBeHidden();
+
+    // What stays: the error under the form with its WhatsApp link, and the focus on Send.
     const message = page.locator(".cf__status .cf__message");
     await expect(message).toContainText("No pudimos enviar tu mensaje");
     await expect(
       message.getByRole("link", { name: "Escribir por WhatsApp" }),
     ).toHaveAttribute("href", /wa\.me/);
-    await expect(message).toBeFocused();
     await expect(message).toBeInViewport();
-    await expect(page.getByRole("button", { name: "Enviar" })).toBeEnabled();
+    await expect(page.getByRole("button", { name: "Enviar" })).toBeFocused();
     await expect(page.locator("#name")).toHaveValue("Ana Prueba");
     await expect(page.locator("#phone")).toHaveValue("8112345678");
     await expect(page.locator("#message")).toHaveValue("Hola, es una prueba");
@@ -59,20 +89,91 @@ test.describe("contact form: sending", () => {
     release();
   });
 
-  test("shows the error with WhatsApp when the network fails", async ({
+  test("shows the error in a window with WhatsApp when the network fails", async ({
     page,
   }) => {
     await page.route(WEB3FORMS, (route) => route.abort());
     await page.goto("/contact");
     await fillValid(page);
     await page.getByRole("button", { name: "Enviar" }).click();
+    const dialog = await expectFailureDialog(page);
+    // Neither a second window nor a live region says the same thing again.
+    await expect(page.locator("dialog[open]")).toHaveCount(1);
+    await expect(
+      page.locator("#contact-form [role=status], #contact-form [aria-live]"),
+    ).toHaveCount(0);
+
+    // The focus never reaches the page behind: after the last button it goes to the
+    // browser's own bar (the body, as the page sees it) and comes back to the window.
+    const reached = new Set();
+    for (let i = 0; i < 6; i += 1) {
+      await page.keyboard.press("Tab");
+      reached.add(
+        await page.evaluate(() => {
+          const el = document.activeElement;
+          if (!el || el === document.body) return "browser";
+          return el.closest("dialog[open]") ? el.tagName : "page";
+        }),
+      );
+    }
+    expect(reached.has("page")).toBe(false);
+    expect(reached.has("BUTTON")).toBe(true);
+    expect(reached.has("A")).toBe(true);
+
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
     const message = page.locator(".cf__status .cf__message");
     await expect(message).toContainText("No pudimos enviar tu mensaje");
-    await expect(message).toBeFocused();
+    await expect(message).toBeInViewport();
+    await expect(page.getByRole("button", { name: "Enviar" })).toBeFocused();
     await expect(page.locator("#name")).toHaveValue("Ana Prueba");
+    await expect(page.locator("#phone")).toHaveValue("8112345678");
+    await expect(page.locator("#message")).toHaveValue("Hola, es una prueba");
+    await expect(page.locator("#consent")).toBeChecked();
 
     // The draft is still there after a reload.
     await page.reload();
+    await expect(page.locator("#name")).toHaveValue("Ana Prueba");
+  });
+
+  test("the failure window closes with a click outside it and opens again on the next failure", async ({
+    page,
+  }) => {
+    await page.route(WEB3FORMS, (route) => route.abort());
+    await page.goto("/contact");
+    await fillValid(page);
+    await page.getByRole("button", { name: "Enviar" }).click();
+    const dialog = await expectFailureDialog(page);
+    // The top left corner of the screen is the dark backdrop on a phone and on a desktop.
+    await page.mouse.click(5, 5);
+    await expect(dialog).toBeHidden();
+    await expect(page.locator(".cf__status .cf__message")).toBeVisible();
+
+    await page.getByRole("button", { name: "Enviar" }).click();
+    await expectFailureDialog(page);
+  });
+
+  test("shows the failure window in English on the English page", async ({
+    page,
+  }) => {
+    await page.route(WEB3FORMS, (route) => route.abort());
+    await page.goto("/en/contact");
+    await expect(page.getByRole("button", { name: "Send" })).toBeEnabled();
+    await page.getByLabel("Name").fill("Ana Prueba");
+    await page.getByLabel("Phone", { exact: true }).fill("8112345678");
+    await page.getByLabel(/I have read and accept/).check();
+    await page.getByRole("button", { name: "Send" }).click();
+
+    const dialog = await expectFailureDialog(page, {
+      title: "Message not sent",
+      text: "We couldn't send your message",
+      whatsapp: "Message on WhatsApp",
+    });
+    await dialog.getByRole("button", { name: "Close" }).click();
+    await expect(dialog).toBeHidden();
+    await expect(page.locator(".cf__status .cf__message")).toContainText(
+      "We couldn't send your message",
+    );
     await expect(page.locator("#name")).toHaveValue("Ana Prueba");
   });
 
@@ -98,6 +199,14 @@ test.describe("contact form: sending", () => {
     await expect(
       page.getByRole("heading", { name: "¡Mensaje enviado!" }),
     ).toBeVisible();
+    // The confirmation is as before: one button, and no failure anywhere.
+    const confirmation = page.getByRole("dialog", {
+      name: "¡Mensaje enviado!",
+    });
+    await expect(confirmation.getByRole("button")).toHaveText("Cerrar");
+    await expect(confirmation.getByRole("link")).toHaveCount(0);
+    await expect(page.getByRole("alertdialog")).toHaveCount(0);
+    await expect(page.locator(".cf__status .cf__message")).toHaveCount(0);
     expect(sent).toMatchObject({
       name: "Ana Prueba",
       phone: "8112345678",
