@@ -43,4 +43,6 @@ flowchart LR
 
 - **Production:** `www.masajesrelaxmty.com`, built from `main` by Cloudflare Workers Builds.
 - **Previews:** one URL per branch, built by the same service.
+- **The `workers.dev` addresses** (REL-95, set in `wrangler.jsonc`): the production one is off (`workers_dev: false`), so the site only answers on its domain, behind the domain's rate rules. The preview ones stay on (`preview_urls: true`, owner's decision pending confirmation in REL-95) because the owner reviews each PR there.
+- **Logs:** Workers Logs keeps what the code writes with `console` (the nightly job, errors as class and code). Invocation logs are off (`observability.logs.invocation_logs: false`): each one stored the request headers with the visitor IP, which the privacy notice says is not kept.
 - **Local:** `npm run dev`; real client messages and real API keys are never used in local data or tests.

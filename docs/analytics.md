@@ -15,6 +15,8 @@ First-party, cookieless statistics stored in our own Postgres (decision in [ADR-
 
 The visitor id is `hash(salt of the day + IP + user agent + site host)`. The salt is random, secret, stored in `analytics_salts` and deleted by the daily job, so after that day the id cannot be recomputed and a person cannot be followed.
 
+**The host's logs must not keep the IP either.** Cloudflare's invocation logs store the request headers, `cf-connecting-ip` included, so they are turned off in `wrangler.jsonc` (REL-95). Do not turn them on again, and never log request headers from the code.
+
 ## The tracker
 
 `src/scripts/analytics.js` is loaded on every page (deferred, after the page is shown) and sends events with `navigator.sendBeacon`, or `fetch` with `keepalive` as a fallback. It never blocks the page.
