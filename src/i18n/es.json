@@ -30,11 +30,12 @@
     "suggestClose": "Cerrar aviso"
   },
   "hero": {
-    "badge": "Renueva tu cuerpo, relaja tu mente y equilibra tu espíritu",
-    "title": "Experimenta el Bienestar con Masajes Terapéuticos y de Relajación",
-    "lead": "Masajes y faciales a domicilio en Monterrey. Disfruta de un espacio de paz y armonía, donde cada masaje está diseñado para aliviar el estrés, reducir tensiones y revitalizar tu energía. Descubre el equilibrio perfecto entre cuerpo y mente.",
+    "badge": "Desde {year} · Reseñas reales en Google",
+    "title": "Masajes a domicilio en Monterrey",
+    "lead": "Vamos a tu casa con todo lo necesario. Tú solo necesitas un espacio tranquilo y, al terminar, te quedas descansando.",
+    "ctaWhatsapp": "Reservar por WhatsApp",
     "ctaServices": "Ver servicios",
-    "ctaMore": "Solicitar información",
+    "factsLabel": "Horario y zonas de servicio",
     "imageAlt": "Ilustración de una cabina de masaje luminosa con camilla, toallas, velas y plantas"
   },
   "about": {
@@ -125,8 +126,9 @@
     "infoArea": "Zona de servicio",
     "infoHours": "Horario de atención",
     "infoSocial": "Redes sociales",
-    "areaText": "Monterrey y su área metropolitana",
     "hours": "Todos los días, de {opens} a {closes}",
+    "quickLabel": "Contacto directo",
+    "callCta": "Llamar",
     "privacyLink": "Aviso de Privacidad"
   },
   "footer": {
@@ -144,6 +146,10 @@
   },
   "notice": {
     "professionalOnly": "Servicios profesionales y terapéuticos únicamente."
+  },
+  "coverage": {
+    "text": "{included}. También vamos a {extraCharge}. En algunas zonas hay un cargo extra que te decimos antes de confirmar.",
+    "elsewhere": "¿Vives en otra zona? Escríbenos y te decimos si podemos ir."
   },
   "whatsapp": {
     "label": "Escríbenos por WhatsApp",

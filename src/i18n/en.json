@@ -30,11 +30,12 @@
     "suggestClose": "Close notice"
   },
   "hero": {
-    "badge": "Renew your body, relax your mind and balance your spirit",
-    "title": "Experience Well-Being with Therapeutic and Relaxation Massages",
-    "lead": "Massages and facials at home in Monterrey. Enjoy a space of peace and harmony, where every massage is designed to ease stress, release tension and revitalize your energy. Discover the perfect balance between body and mind.",
+    "badge": "Since {year} · Real Google reviews",
+    "title": "At-home massage in Monterrey",
+    "lead": "We come to your home with everything needed. All you need is a quiet space, and when it ends you just keep resting.",
+    "ctaWhatsapp": "Book on WhatsApp",
     "ctaServices": "See services",
-    "ctaMore": "Request information",
+    "factsLabel": "Hours and service areas",
     "imageAlt": "Illustration of a bright massage room with a table, towels, candles and plants"
   },
   "about": {
@@ -125,8 +126,9 @@
     "infoArea": "Service area",
     "infoHours": "Opening hours",
     "infoSocial": "Social media",
-    "areaText": "Monterrey and its metropolitan area",
     "hours": "Every day, {opens} to {closes}",
+    "quickLabel": "Direct contact",
+    "callCta": "Call",
     "privacyLink": "Privacy Notice"
   },
   "footer": {
@@ -144,6 +146,10 @@
   },
   "notice": {
     "professionalOnly": "Professional, therapeutic services only."
+  },
+  "coverage": {
+    "text": "{included}. We also go to {extraCharge}. Some areas have an extra charge that we tell you before you confirm.",
+    "elsewhere": "Do you live somewhere else? Message us and we will tell you whether we can come."
   },
   "whatsapp": {
     "label": "Chat with us on WhatsApp",

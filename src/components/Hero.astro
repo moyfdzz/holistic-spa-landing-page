@@ -10,9 +10,18 @@ import {
   getLocalizedPath,
   useTranslations,
 } from "../i18n/utils.js";
+import { site } from "../config/site.js";
+import { coverageText } from "../utils/coverage.js";
+import { formatHour } from "../utils/date.js";
+import { buildWhatsAppUrl } from "../utils/whatsapp.js";
 
 const lang = getLangFromUrl(Astro.url);
 const t = useTranslations(lang);
+const whatsappHref = buildWhatsAppUrl(site.whatsapp, t("whatsapp.message"));
+const hours = t("contact.hours", {
+  opens: formatHour(site.hours.opens, lang),
+  closes: formatHour(site.hours.closes, lang),
+});
 
 // Wide scene on tablets and desktops, vertical version on phones.
 // A lower quality keeps the first image light so it does not slow down the fonts and text.
@@ -36,7 +45,7 @@ const mobile = await getImage({
       <div>
         <Badge>
           <Icon name="lucide:leaf" aria-hidden="true" />
-          {t("hero.badge")}
+          {t("hero.badge", { year: site.foundedYear })}
         </Badge>
       </div>
       <h1
@@ -49,13 +58,24 @@ const mobile = await getImage({
       </h1>
       <p class="hero__lead">{t("hero.lead")}</p>
       <div class="hero__actions">
-        <Button href={getLocalizedPath("/#services", lang)}>
+        <Button href={whatsappHref} target="_blank" rel="noopener noreferrer">
+          <Icon name="simple-icons:whatsapp" aria-hidden="true" />
+          {t("hero.ctaWhatsapp")}
+        </Button>
+        <Button href={getLocalizedPath("/#services", lang)} variant="secondary">
           {t("hero.ctaServices")}
         </Button>
-        <Button href={getLocalizedPath("/contact", lang)} variant="secondary">
-          {t("hero.ctaMore")}
-        </Button>
       </div>
+      <ul class="hero__facts" aria-label={t("hero.factsLabel")}>
+        <li>
+          <Icon name="lucide:clock" aria-hidden="true" />
+          <span>{hours}</span>
+        </li>
+        <li>
+          <Icon name="lucide:map-pin" aria-hidden="true" />
+          <span>{coverageText(lang)}</span>
+        </li>
+      </ul>
     </div>
 
     <div class="hero__media">
@@ -123,6 +143,37 @@ const mobile = await getImage({
     flex-wrap: wrap;
     gap: var(--space-3);
     margin-top: var(--space-2);
+  }
+
+  .hero__actions :global(svg) {
+    flex: none;
+    width: 1.2rem;
+    height: 1.2rem;
+  }
+
+  .hero__facts {
+    display: grid;
+    gap: var(--space-2);
+    max-width: 52ch;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+  }
+
+  .hero__facts li {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.5rem;
+  }
+
+  .hero__facts :global(svg) {
+    flex: none;
+    width: 1.1rem;
+    height: 1.1rem;
+    margin-top: 0.15em;
+    color: var(--sage-700);
   }
 
   .hero__media {

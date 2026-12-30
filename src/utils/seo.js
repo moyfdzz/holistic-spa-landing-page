@@ -2,17 +2,16 @@
  * Helpers for search engine and social sharing data.
  * @module utils/seo
  */
+import { site as siteConfig } from "../config/site.js";
 import { defaultLang, getLocalizedPath, languages } from "../i18n/utils.js";
 
-/** Towns of the Monterrey metropolitan area where the service is offered. */
+/**
+ * Municipalities where the service is offered, with or without an extra charge.
+ * The same list as the visible text (`coverageText`), so Google reads what visitors read.
+ */
 export const serviceAreaCities = [
-  "Monterrey",
-  "San Pedro Garza García",
-  "San Nicolás de los Garza",
-  "Guadalupe",
-  "Apodaca",
-  "Santa Catarina",
-  "General Escobedo",
+  ...siteConfig.coverage.included,
+  ...siteConfig.coverage.extraCharge,
 ];
 
 /**

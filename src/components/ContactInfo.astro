@@ -3,6 +3,7 @@ import { Icon } from "astro-icon/components";
 import Card from "./Card.astro";
 import { site } from "../config/site.js";
 import { getLangFromUrl, useTranslations } from "../i18n/utils.js";
+import { coverageText } from "../utils/coverage.js";
 import { formatHour } from "../utils/date.js";
 import { buildWhatsAppUrl } from "../utils/whatsapp.js";
 
@@ -59,7 +60,7 @@ const socials = [
         <Icon name="lucide:map-pin" aria-hidden="true" />
         {t("contact.infoArea")}
       </dt>
-      <dd>{t("contact.areaText")}</dd>
+      <dd>{coverageText(lang)}</dd>
     </div>
     <div>
       <dt>

@@ -37,6 +37,15 @@ describe("site config", () => {
     expect(site.therapist).toEqual({ name: "Rocío Zárate" });
   });
 
+  it("lists each covered municipality once, and none that is not covered", () => {
+    const all = [...site.coverage.included, ...site.coverage.extraCharge];
+    expect(all[0]).toBe(site.city);
+    expect(new Set(all).size).toBe(all.length);
+    for (const name of ["General Escobedo", "Juárez", "García"]) {
+      expect(all).not.toContain(name);
+    }
+  });
+
   it("has opening hours that open before they close", () => {
     expect(site.hours.opens).toMatch(/^\d{2}:\d{2}$/);
     expect(site.hours.closes).toMatch(/^\d{2}:\d{2}$/);
