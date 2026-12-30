@@ -1,6 +1,8 @@
 ---
 import { Image } from "astro:assets";
+import { Icon } from "astro-icon/components";
 import BaseLayout from "../layouts/BaseLayout.astro";
+import Button from "../components/Button.astro";
 import Card from "../components/Card.astro";
 import ContactInfo from "../components/ContactInfo.astro";
 import CtaBand from "../components/CtaBand.astro";
@@ -19,6 +21,8 @@ import { buildWhatsAppUrl } from "../utils/whatsapp.js";
 
 const lang = getLangFromUrl(Astro.url);
 const t = useTranslations(lang);
+const whatsappUrl = buildWhatsAppUrl(site.whatsapp, t("whatsapp.message"));
+const phoneHref = `tel:+${site.phone.replace(/\D/g, "")}`;
 
 // The access key is public by design (Web3Forms), but it lives in an
 // environment variable so it is not written in the code. The page says whether it has
@@ -38,6 +42,21 @@ const formKeyMark = { [FORM_KEY_ATTRIBUTE]: formKeyState(web3formsKey) };
         {t("contact.title")}
       </h1>
       <p class="section-lead">{t("contact.lead")}</p>
+      {/* On phones the form is long: WhatsApp and the phone come before it. */}
+      <div
+        class="contact__quick"
+        role="group"
+        aria-label={t("contact.quickLabel")}
+      >
+        <Button href={whatsappUrl} target="_blank" rel="noopener noreferrer">
+          <Icon name="simple-icons:whatsapp" aria-hidden="true" />
+          {t("contact.whatsappCta")}
+        </Button>
+        <Button href={phoneHref} variant="secondary">
+          <Icon name="lucide:phone" aria-hidden="true" />
+          {t("contact.callCta")}
+        </Button>
+      </div>
     </div>
 
     <div class="contact__grid">
@@ -53,9 +72,9 @@ const formKeyMark = { [FORM_KEY_ATTRIBUTE]: formKeyState(web3formsKey) };
               name: service.text[lang].name,
               durations: service.durations,
             }))}
-            whatsappUrl={buildWhatsAppUrl(site.whatsapp, t("whatsapp.message"))}
+            whatsappUrl={whatsappUrl}
             phone={site.phone}
-            phoneHref={`tel:+${site.phone.replace(/\D/g, "")}`}
+            phoneHref={phoneHref}
             privacyHref={getLocalizedPath("/aviso-de-privacidad", lang)}
           />
           <p class="contact__notice">{t("notice.professionalOnly")}</p>
@@ -90,6 +109,19 @@ const formKeyMark = { [FORM_KEY_ATTRIBUTE]: formKeyState(web3formsKey) };
     gap: var(--space-3);
     max-width: 48rem;
     margin-bottom: var(--space-7);
+  }
+
+  .contact__quick {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    margin-top: var(--space-2);
+  }
+
+  .contact__quick :global(svg) {
+    flex: none;
+    width: 1.2rem;
+    height: 1.2rem;
   }
 
   .contact__grid {
@@ -130,6 +162,11 @@ const formKeyMark = { [FORM_KEY_ATTRIBUTE]: formKeyState(web3formsKey) };
   }
 
   @media (min-width: 60rem) {
+    /* The contact details are next to the form here. */
+    .contact__quick {
+      display: none;
+    }
+
     .contact__grid {
       grid-template-columns: 1.1fr 0.9fr;
       gap: var(--space-7);

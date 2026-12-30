@@ -109,9 +109,18 @@ describe("buildLocalBusiness", () => {
     expect(hours.closes).toBe(site.hours.closes);
   });
 
-  it("lists the whole metropolitan area and every service", () => {
+  it("lists only the covered municipalities and every service", () => {
     const areas = /** @type {{ name: string }[]} */ (data.areaServed);
     expect(areas.map((a) => a.name)).toEqual(serviceAreaCities);
+    expect(serviceAreaCities).toEqual([
+      "Monterrey",
+      "San Pedro Garza García",
+      "Guadalupe",
+      "Santiago",
+      "Santa Catarina",
+      "Apodaca",
+      "San Nicolás de los Garza",
+    ]);
     const catalog = /** @type {{ itemListElement: unknown[] }} */ (
       data.hasOfferCatalog
     );

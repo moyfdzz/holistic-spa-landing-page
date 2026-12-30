@@ -262,7 +262,7 @@ test.describe("languages", () => {
     await expect(page.locator("html")).toHaveAttribute("lang", "es");
     await page.goto("/en/");
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
-    await expect(page.locator("h1")).toContainText("Well-Being");
+    await expect(page.locator("h1")).toHaveText("At-home massage in Monterrey");
     await expect(page).toHaveTitle(/Masajes Relax Monterrey/);
   });
 
@@ -585,6 +585,67 @@ test.describe("home page", () => {
     await expect(page.locator("h1")).toHaveCount(1);
   });
 
+  const heroCases = [
+    {
+      lang: "es",
+      path: "/",
+      heading: "Masajes a domicilio en Monterrey",
+      button: "Reservar por WhatsApp",
+      hours: "Todos los días, de 8:00 a 22:00",
+      extra: "cargo extra",
+    },
+    {
+      lang: "en",
+      path: "/en/",
+      heading: "At-home massage in Monterrey",
+      button: "Book on WhatsApp",
+      hours: "Every day, 8:00 am to 10:00 pm",
+      extra: "extra charge",
+    },
+  ];
+
+  for (const { lang, path, heading, button, hours, extra } of heroCases) {
+    test(`says where, when and how to book at the top (${lang}, REL-79)`, async ({
+      page,
+    }) => {
+      await page.goto(path);
+      const hero = page.locator(".hero");
+      await expect(hero.locator("h1")).toHaveText(heading);
+      const whatsapp = hero.getByRole("link", { name: button });
+      await expect(whatsapp).toBeVisible();
+      await expect(whatsapp).toHaveAttribute("href", /^https:\/\/wa\.me\/52/);
+
+      const facts = hero.locator(".hero__facts");
+      await expect(facts).toBeVisible();
+      await expect(facts).toContainText(hours);
+      for (const town of ["San Pedro Garza García", "Santiago", "Apodaca"]) {
+        await expect(facts).toContainText(town);
+      }
+      await expect(facts).toContainText(extra);
+      // No amounts on the site, and no municipality that is not covered.
+      await expect(facts).not.toContainText(/\$|MXN|Escobedo/);
+
+      const blocks = await page
+        .locator('script[type="application/ld+json"]')
+        .allTextContents();
+      const business = blocks
+        .map((text) => JSON.parse(text))
+        .find((item) => item["@type"] === "HealthAndBeautyBusiness");
+      const towns = business.areaServed.map(
+        (/** @type {{ name: string }} */ area) => area.name,
+      );
+      expect(towns).toContain("Santiago");
+      expect(towns).not.toContain("General Escobedo");
+    });
+  }
+
+  test("the phone in the footer starts a call", async ({ page }) => {
+    await page.goto("/");
+    await expect(
+      page.locator("footer").getByRole("link", { name: "+52 81 8017 1904" }),
+    ).toHaveAttribute("href", "tel:+528180171904");
+  });
+
   test("navigation link scrolls to its section", async ({ page, isMobile }) => {
     test.skip(isMobile, "the navigation is inside the mobile menu on phones");
     await page.goto("/");
@@ -735,6 +796,26 @@ test.describe("contact page", () => {
     await expect(page.getByLabel("¿Qué tienes en mente?")).toBeVisible();
     await expect(page.getByRole("button", { name: "Enviar" })).toBeVisible();
   });
+
+  test("on phones, WhatsApp and the phone come before the form (REL-79)", async ({
+    page,
+    isMobile,
+  }) => {
+    await page.goto("/contact");
+    const quick = page.getByRole("group", { name: "Contacto directo" });
+    if (!isMobile) {
+      // On a wide screen the contact details are next to the form.
+      await expect(quick).toBeHidden();
+      return;
+    }
+    const whatsapp = quick.getByRole("link", { name: "Escribir por WhatsApp" });
+    const call = quick.getByRole("link", { name: "Llamar" });
+    await expect(whatsapp).toHaveAttribute("href", /^https:\/\/wa\.me\/52/);
+    await expect(call).toHaveAttribute("href", "tel:+528180171904");
+    const quickBox = await quick.boundingBox();
+    const formBox = await page.locator("#contact-form").boundingBox();
+    expect(quickBox && formBox && quickBox.y < formBox.y).toBe(true);
+  });
 });
 
 test.describe("contact form", () => {
@@ -806,7 +887,9 @@ test.describe("contact form", () => {
     await page.goto("/contact");
     const info = page.locator(".info");
     await expect(info).toContainText("Todos los días, de 8:00 a 22:00");
-    await expect(info).toContainText("Monterrey y su área metropolitana");
+    await expect(info).toContainText(
+      "Monterrey, San Pedro Garza García, Guadalupe y Santiago.",
+    );
     await expect(info.locator('a[href^="tel:"]')).toBeVisible();
     await expect(info.locator('a[href*="wa.me"]')).toBeVisible();
     await expect(

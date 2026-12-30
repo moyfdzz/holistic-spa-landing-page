@@ -3,6 +3,8 @@
  * @module data/faq
  */
 import { site } from "../config/site.js";
+import { useTranslations } from "../i18n/utils.js";
+import { coverageText } from "../utils/coverage.js";
 
 /**
  * @typedef {object} FaqText
@@ -17,6 +19,10 @@ import { site } from "../config/site.js";
  */
 
 const therapist = site.therapist.name;
+const elsewhere = {
+  es: useTranslations("es")("coverage.elsewhere"),
+  en: useTranslations("en")("coverage.elsewhere"),
+};
 
 /** @type {FaqItem[]} */
 export const faq = [
@@ -88,13 +94,11 @@ export const faq = [
     text: {
       es: {
         question: "¿Qué tan lejos viajan para brindar el servicio a domicilio?",
-        answer:
-          "Ofrecemos nuestros servicios en toda el área metropolitana de Monterrey. Si no estás seguro de si cubrimos tu área, contáctanos y te confirmaremos con gusto.",
+        answer: `Vamos a ${coverageText("es")} ${elsewhere.es}`,
       },
       en: {
         question: "How far do you travel to provide the at-home service?",
-        answer:
-          "We offer our services throughout the Monterrey metropolitan area. If you are not sure whether we cover your area, contact us and we will gladly confirm.",
+        answer: `We go to ${coverageText("en")} ${elsewhere.en}`,
       },
     },
   },

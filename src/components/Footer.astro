@@ -10,6 +10,7 @@ import {
 const year = new Date().getFullYear();
 const lang = getLangFromUrl(Astro.url);
 const t = useTranslations(lang);
+const telephone = `tel:+${site.phone.replace(/\D/g, "")}`;
 
 const socials = [
   {
@@ -35,7 +36,11 @@ const socials = [
         </a>
         <p>{site.city}</p>
         <p>{site.region}</p>
-        <p>{site.phone}</p>
+        <p>
+          <a href={telephone} class="footer__phone">
+            {site.phone}
+          </a>
+        </p>
       </div>
 
       <nav class="footer__col" aria-label={t("footer.company")}>
@@ -124,6 +129,7 @@ const socials = [
   /* Easy to tap: every footer link is at least 44 px tall. */
   .footer__col a,
   .footer__bottom a,
+  .footer__phone,
   .footer__logo {
     display: inline-flex;
     align-items: center;

@@ -14,6 +14,7 @@
  * @property {string} area - Service area, as shown to visitors.
  * @property {string} city - City of the service area.
  * @property {string} region - State and country of the service area.
+ * @property {{ included: string[], extraCharge: string[] }} coverage - Municipalities the therapist goes to: `included` at no extra charge, `extraCharge` with one (the amount is never shown on the site).
  * @property {{ opens: string, closes: string }} hours - Opening hours, every day, as `HH:MM` in 24-hour time.
  * @property {number} foundedYear - Year the business started.
  * @property {{ name: string }} therapist - The person who gives every massage. Name only, no photo (owner's decision, REL-80).
@@ -36,6 +37,12 @@ export const site = {
   area: "Monterrey, Nuevo León, México",
   city: "Monterrey",
   region: "Nuevo León, México",
+  // Confirmed by the owner (REL-53, again on 2026-12-30). Not covered: General Escobedo,
+  // Juárez and García. Part of Santiago has an extra charge too, which is told on WhatsApp.
+  coverage: {
+    included: ["Monterrey", "San Pedro Garza García", "Guadalupe", "Santiago"],
+    extraCharge: ["Santa Catarina", "Apodaca", "San Nicolás de los Garza"],
+  },
   hours: { opens: "08:00", closes: "22:00" },
   foundedYear: 2017,
   therapist: { name: "Rocío Zárate" },
