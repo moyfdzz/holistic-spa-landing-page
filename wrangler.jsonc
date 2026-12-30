@@ -14,7 +14,25 @@
     "directory": "./dist",
     "binding": "ASSETS",
   },
+  // Production answers on its own domain only: the production workers.dev address would serve it
+  // with the real database and without the domain's rate rules. A deploy applies this file, so a
+  // switch in the dashboard alone would come back. The domain is attached in the dashboard
+  // (Worker, Domains), not here: without it the site would answer nowhere.
+  "workers_dev": false,
+  // The owner reviews each PR on its preview address before the merge, so those stay on. Written
+  // out because the default follows `workers_dev`.
+  "preview_urls": true,
   "observability": {
     "enabled": true,
+    "logs": {
+      "enabled": true,
+      // An invocation log stores the request headers, with the visitor IP (`cf-connecting-ip`).
+      // The privacy notice says the IP is not kept, so only what the code logs itself is stored.
+      "invocation_logs": false,
+    },
+    // Off by default; stated so that traces of requests are not stored either.
+    "traces": {
+      "enabled": false,
+    },
   },
 }
