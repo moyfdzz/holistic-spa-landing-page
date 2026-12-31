@@ -47,7 +47,7 @@
     "since": "Desde",
     "yearsPrefix": "Más de",
     "yearsSuffix": "años cuidando tu bienestar",
-    "yearsText": "Con años de práctica en técnicas de masajes terapéuticos y bienestar, nos hemos especializado en ofrecer experiencias personalizadas que mejoran la calidad de vida de nuestros clientes.",
+    "yearsText": "Con años de práctica en técnicas de masaje y bienestar, nos hemos especializado en ofrecer sesiones personalizadas, a tu gusto.",
     "servicesLabel": "Nuestros servicios",
     "servicesText": "Descubre nuestros servicios y encuentra el masaje ideal para ti. Cada sesión se adapta a lo que necesitas, para que te relajes y descanses.",
     "cta": "Pedir información",
@@ -72,7 +72,7 @@
   },
   "home": {
     "ctaTitle": "Date un momento para ti",
-    "ctaText1": "Rejuvenece tu cuerpo y mente con nuestras terapias de masaje.",
+    "ctaText1": "Relájate y descansa con un masaje en tu casa.",
     "ctaText2": "Contáctanos hoy para sesiones personalizadas y una experiencia de relajación única.",
     "ctaButton": "Contáctanos"
   },

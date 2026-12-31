@@ -98,7 +98,7 @@ describe("service details", () => {
     const cards = JSON.stringify(services.map((service) => service.text));
     expect(texts + cards).not.toMatch(/área metropolitana|metro area/i);
     expect(texts + cards).not.toMatch(
-      /sanación|healing|transformación|transformation|\bcontracturas?\b|muscle knot|retención de líquidos|fluid retention|hip pain|acelera la recuperación|speeds up recovery/i,
+      /sanación|healing|transformación|transformation|\bcontracturas?\b|muscle knot|retención de líquidos|fluid retention|hip pain|acelera la recuperación|speeds up recovery|rejuvenec|rejuvenate|calidad de vida|quality of life/i,
     );
   });
 
