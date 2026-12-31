@@ -3,17 +3,17 @@
  *
  * Only add REAL reviews, copied as the client wrote them (the translation is
  * the only change). The owner decided on 2026-12-10 that public Google reviews
- * can be shown without asking each client, with the author reduced to the
- * initial of the first name (for example "S."): never a full name or a photo.
- * The reviews show in the order of this list. While the list is empty, the
- * whole section is hidden.
+ * can be shown without asking each client, and on 2026-12-22 (REL-83) that they
+ * are shown with nothing about the author: no name, no initial, no photo. The
+ * card says "Reseña en Google" instead. The reviews show in the order of this
+ * list, the strongest one first. While the list is empty, the whole section is
+ * hidden.
  * @module data/testimonials
  */
 
 /**
  * @typedef {object} Testimonial
  * @property {string} id - Stable id.
- * @property {string} author - Initial of the first name, for example `S.`.
  * @property {number} rating - Whole number of stars, from 1 to 5.
  * @property {string} [serviceSlug] - Slug of the service the client received, from `src/data/services.js`.
  * @property {"es" | "en"} originalLang - Language the client wrote in.
@@ -23,8 +23,16 @@
 /** @type {Testimonial[]} */
 export const testimonials = [
   {
+    id: "google-4",
+    rating: 5,
+    originalLang: "es",
+    quote: {
+      es: "La verdad tengo excelente experiencia con Rocío tiene más de un año viniendo a los masajes a domicilio para mi y mi esposo, el nivel de relajación es impresionante y cuando tenemos mucho estrés y se forman nudos es especialista en deshacerlos y al día siguiente te sientes como nueva. Es demasiado profesional! La recomiendo ampliamente !!!y a un excelente precio que no los sitios de masaje ofrece con la comodidad de tu domicilio",
+      en: "Honestly, I have had an excellent experience with Rocío. For more than a year she has been coming to our home to give massages to my husband and me. The level of relaxation is impressive, and when we are very stressed and knots form, she is an expert at undoing them; the next day you feel like new. She is so professional! I highly recommend her!!! And at an excellent price that massage places don't offer, with the comfort of your own home.",
+    },
+  },
+  {
     id: "google-1",
-    author: "S.",
     rating: 5,
     originalLang: "es",
     quote: {
@@ -34,9 +42,7 @@ export const testimonials = [
   },
   {
     id: "google-2",
-    author: "K.",
     rating: 5,
-    serviceSlug: "relajante",
     originalLang: "es",
     quote: {
       es: "Muy bien servicio! Sin duda volvería a tomar un masaje relajante nuevamente. Gracias por tanto profesionalismo.",
@@ -45,7 +51,6 @@ export const testimonials = [
   },
   {
     id: "google-3",
-    author: "C.",
     rating: 5,
     originalLang: "es",
     quote: {
@@ -54,18 +59,7 @@ export const testimonials = [
     },
   },
   {
-    id: "google-4",
-    author: "F.",
-    rating: 5,
-    originalLang: "es",
-    quote: {
-      es: "La verdad tengo excelente experiencia con Rocío tiene más de un año viniendo a los masajes a domicilio para mi y mi esposo, el nivel de relajación es impresionante y cuando tenemos mucho estrés y se forman nudos es especialista en deshacerlos y al día siguiente te sientes como nueva. Es demasiado profesional! La recomiendo ampliamente !!!y a un excelente precio que no los sitios de masaje ofrece con la comodidad de tu domicilio",
-      en: "Honestly, I have had an excellent experience with Rocío. For more than a year she has been coming to our home to give massages to my husband and me. The level of relaxation is impressive, and when we are very stressed and knots form, she is an expert at undoing them; the next day you feel like new. She is so professional! I highly recommend her!!! And at an excellent price that massage places don't offer, with the comfort of your own home.",
-    },
-  },
-  {
     id: "google-5",
-    author: "D.",
     rating: 5,
     originalLang: "es",
     quote: {
@@ -95,8 +89,8 @@ export function isShortQuote(text) {
  */
 export function validateTestimonial(item) {
   const problems = [];
-  if (!/^[A-ZÁÉÍÓÚÑ]\.$/u.test(item.author)) {
-    problems.push("author must be the initial of the first name, like S.");
+  if ("author" in item) {
+    problems.push("no author: the reviews are shown without a name or initial");
   }
   if (!Number.isInteger(item.rating) || item.rating < 1 || item.rating > 5) {
     problems.push("rating must be a whole number from 1 to 5");

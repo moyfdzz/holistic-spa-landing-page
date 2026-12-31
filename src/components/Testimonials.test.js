@@ -1,13 +1,13 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
 import { experimental_AstroContainer as AstroContainer } from "astro/container";
+import { site } from "../config/site.js";
 import Testimonials from "./Testimonials.astro";
 
 /** @type {import("../data/testimonials.js").Testimonial[]} */
 const items = [
   {
     id: "a",
-    author: "A.",
     rating: 5,
     serviceSlug: "shiatsu",
     originalLang: "es",
@@ -18,7 +18,6 @@ const items = [
   },
   {
     id: "b",
-    author: "L.",
     rating: 4,
     originalLang: "es",
     quote: { es: "Muy puntuales.", en: "Very punctual." },
@@ -51,14 +50,27 @@ describe("Testimonials", () => {
     const html = await render("/", items);
     expect(html).toContain('aria-label="5 de 5 estrellas"');
     expect(html).toContain('aria-label="4 de 5 estrellas"');
-    expect(html.indexOf("A.</strong>")).toBeGreaterThan(-1);
-    expect(html.indexOf("A.</strong>")).toBeLessThan(
-      html.indexOf("L.</strong>"),
-    );
+    expect(html.indexOf("Excelente servicio")).toBeGreaterThan(-1);
     expect(html.indexOf("Excelente servicio")).toBeLessThan(
       html.indexOf("Muy puntuales"),
     );
     expect(html).not.toContain("Traducida");
+  });
+
+  it("says where each review comes from and nothing about its author", async () => {
+    const html = await render("/", items);
+    const captions = html.match(/<figcaption[\s\S]*?<\/figcaption>/g) ?? [];
+    expect(captions).toHaveLength(items.length);
+    for (const caption of captions) {
+      expect(caption).toContain("Reseña en Google");
+      expect(caption).toContain(`href="${site.googleReviewsUrl}"`);
+      expect(caption).toContain('rel="noopener noreferrer"');
+      // No initial such as "A." on its own.
+      expect(caption.replace(/<[^>]+>/g, " ")).not.toMatch(
+        /(^|\s)[A-ZÁÉÍÓÚÑ]\.(\s|$)/u,
+      );
+    }
+    expect(await render("/en/", items)).toContain("Google review");
   });
 
   it("lets keyboard users scroll the carousel, whose buttons wrap around", async () => {
