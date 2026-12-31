@@ -10,6 +10,7 @@ import {
 import { hydrateRoot } from "react-dom/client";
 // eslint-disable-next-line no-restricted-imports -- React's renderer, not code of src/server.
 import { renderToString } from "react-dom/server";
+import { formCopyDays } from "../data/retention.js";
 import { TRACK_EVENT } from "../utils/track.js";
 import ContactForm, {
   SEND_TIMEOUT_MS,
@@ -683,6 +684,27 @@ describe("ContactForm", () => {
     expect(window.location.search).toBe("?service=shiatsu");
     fireEvent.change(service, { target: { value: "" } });
     expect(window.location.search).toBe("");
+  });
+
+  it("asks not to write health details in the message, and ties the note to the field", () => {
+    setup();
+    const note = screen.getByText(/no escribas aquí datos de salud/);
+    expect(note).toHaveAttribute("id", "message-hint");
+    expect(document.getElementById("message")).toHaveAttribute(
+      "aria-describedby",
+      "message-hint",
+    );
+  });
+
+  it("shows a short privacy notice with who keeps the message and for how long, and a link to the full one", () => {
+    setup();
+    const link = screen.getByRole("link", { name: "Lee el aviso completo" });
+    expect(link).toHaveAttribute("target", "_blank");
+    expect(link).toHaveAttribute("rel", "noopener noreferrer");
+    const notice = link.closest("p");
+    expect(notice).toHaveTextContent("Masajes Relax Monterrey");
+    expect(notice).toHaveTextContent(`Web3Forms`);
+    expect(notice).toHaveTextContent(`${formCopyDays} días`);
   });
 
   it("opens the privacy notice in a new tab, so the form stays as it is", () => {

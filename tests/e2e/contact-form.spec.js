@@ -256,6 +256,27 @@ test.describe("contact form: draft", () => {
     await expect(page.getByLabel(/Service of interest/)).toHaveValue("shiatsu");
   });
 
+  test("the form asks not to write health details and shows the short privacy notice, in both languages", async ({
+    page,
+  }) => {
+    await page.goto("/contact");
+    const form = page.locator("form");
+    await expect(
+      form.getByText(/no escribas aquí datos de salud/),
+    ).toBeVisible();
+    await expect(
+      form.getByRole("link", { name: "Lee el aviso completo" }),
+    ).toHaveAttribute("href", /\/aviso-de-privacidad$/);
+
+    await page.goto("/en/contact");
+    await expect(
+      form.getByText(/do not write health details here/),
+    ).toBeVisible();
+    await expect(
+      form.getByRole("link", { name: "Read the full notice" }),
+    ).toHaveAttribute("href", /\/en\/privacy-notice$/);
+  });
+
   test("the privacy notice opens in a new tab and the form stays as it is", async ({
     page,
   }) => {

@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import "./ContactForm.css";
+import { site } from "../config/site.js";
+import { formCopyDays } from "../data/retention.js";
 import { useTranslations } from "../i18n/utils.js";
 import { clearDraft, readDraft, saveDraft } from "../utils/contactDraft.js";
 import {
@@ -513,9 +515,13 @@ export default function ContactForm({
           value={values.message}
           readOnly={sending}
           onChange={(e) => update("message", e.target.value)}
-          {...aria("message")}
+          {...aria("message", "message-hint")}
         />
         <label htmlFor="message">{t("contact.message")}</label>
+        {/* Health details go by WhatsApp or in person, never through the form (REL-82). */}
+        <p id="message-hint" className="cf__note">
+          {t("contact.messageHint")}
+        </p>
         {error("message")}
       </div>
 
@@ -532,6 +538,14 @@ export default function ContactForm({
           <option value="email">{t("contact.methodEmail")}</option>
         </select>
       </div>
+
+      {/* The short notice the law asks for at the place where data is collected. */}
+      <p className="cf__note cf__notice">
+        {t("contact.shortNotice", { name: site.name, days: formCopyDays })}{" "}
+        <a href={privacyHref} target="_blank" rel="noopener noreferrer">
+          {t("contact.shortNoticeLink")}
+        </a>
+      </p>
 
       <div className="cf__consent-field">
         <div className="cf__consent">

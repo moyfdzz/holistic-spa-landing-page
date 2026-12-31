@@ -173,7 +173,7 @@ export const serviceDetails = {
         "Facial de limpieza profunda en tu casa en Monterrey: limpieza, exfoliación, extracción y mascarilla para una piel más limpia y renovada. Reserva por WhatsApp.",
       paragraphs: [
         "El facial de limpieza profunda sigue varios pasos: limpieza, exfoliación, extracción de impurezas y una mascarilla final. Dura 60 minutos.",
-        "Deja la piel más limpia y fresca. Si tu piel es sensible o usas algún tratamiento dermatológico, avísanos al reservar.",
+        "Deja la piel más limpia y fresca. Si tu piel es sensible o usas algún tratamiento dermatológico, avísanos por WhatsApp o en persona antes de tu facial.",
       ],
       idealFor: [
         "Poros obstruidos o piel con impurezas",
@@ -187,7 +187,7 @@ export const serviceDetails = {
         "Deep-cleansing facial at your home in Monterrey: cleansing, exfoliation, extraction and a mask for cleaner, renewed skin. Book on WhatsApp.",
       paragraphs: [
         "The deep-cleansing facial follows several steps: cleansing, exfoliation, extraction of impurities and a final mask. It lasts 60 minutes.",
-        "It leaves the skin cleaner and fresher. If your skin is sensitive or you follow a dermatological treatment, tell us when you book.",
+        "It leaves the skin cleaner and fresher. If your skin is sensitive or you follow a dermatological treatment, tell us on WhatsApp or in person before your facial.",
       ],
       idealFor: [
         "Clogged pores or skin with impurities",
@@ -203,7 +203,7 @@ export const serviceDetails = {
         "Facial hidratante en tu casa en Monterrey: productos nutritivos y un suave masaje facial que devuelven la hidratación y el brillo a tu piel. Reserva por WhatsApp.",
       paragraphs: [
         "El facial hidratante combina productos nutritivos con un masaje facial suave. Dura 60 minutos y es una experiencia muy relajante.",
-        "Ayuda a la piel seca o apagada a recuperar hidratación y luminosidad, algo que se agradece con el clima seco y el sol de Monterrey. Si tu piel es sensible, avísanos al reservar.",
+        "Ayuda a la piel seca o apagada a recuperar hidratación y luminosidad, algo que se agradece con el clima seco y el sol de Monterrey. Si tu piel es sensible, avísanos por WhatsApp o en persona antes de tu facial.",
       ],
       idealFor: [
         "Piel seca, tirante o apagada",
@@ -217,7 +217,7 @@ export const serviceDetails = {
         "Moisturizing facial at your home in Monterrey: nourishing products and a gentle facial massage that bring back hydration and glow. Book on WhatsApp.",
       paragraphs: [
         "The moisturizing facial combines nourishing products with a gentle facial massage. It lasts 60 minutes and is a very relaxing experience.",
-        "It helps dry or dull skin get its hydration and glow back, something welcome with Monterrey's dry weather and sun. If your skin is sensitive, tell us when you book.",
+        "It helps dry or dull skin get its hydration and glow back, something welcome with Monterrey's dry weather and sun. If your skin is sensitive, tell us on WhatsApp or in person before your facial.",
       ],
       idealFor: [
         "Dry, tight or dull skin",
@@ -233,7 +233,7 @@ export const serviceDetails = {
         "Masaje prenatal en tu casa en Monterrey, en posiciones cómodas y seguras para aliviar las molestias de espalda, piernas y cadera del embarazo. Reserva por WhatsApp.",
       paragraphs: [
         "El masaje prenatal se hace de lado o recostada con almohadas, nunca boca abajo, para que estés cómoda y segura. La presión es suave y se enfoca en espalda, cadera, piernas y pies.",
-        "Recibirlo en casa evita traslados y te permite descansar después. Antes de reservar, consulta a tu médico y cuéntanos de cuántas semanas estás y si tienes alguna indicación especial.",
+        "Recibirlo en casa evita traslados y te permite descansar después. Antes de reservar, consulta a tu médico. Cuéntanos por WhatsApp o en persona de cuántas semanas estás y si tienes alguna indicación especial.",
       ],
       idealFor: [
         "Molestias de espalda, cadera o piernas en el embarazo",
@@ -247,7 +247,7 @@ export const serviceDetails = {
         "Prenatal massage at your home in Monterrey, in comfortable and safe positions to ease the back, leg and hip discomfort of pregnancy. Book on WhatsApp.",
       paragraphs: [
         "A prenatal massage is given lying on your side or reclined with pillows, never face down, so you are comfortable and safe. The pressure is gentle and focuses on the back, hips, legs and feet.",
-        "Having it at home saves a trip and lets you rest afterwards. Before booking, check with your doctor and tell us how many weeks along you are and any special instructions.",
+        "Having it at home saves a trip and lets you rest afterwards. Before booking, check with your doctor. Tell us on WhatsApp or in person how many weeks along you are and any special instructions.",
       ],
       idealFor: [
         "Back, hip or leg discomfort during pregnancy",

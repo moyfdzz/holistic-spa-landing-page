@@ -45,7 +45,14 @@ export function shouldTrack({
 export function readOptOut(search, storage) {
   try {
     const store = storage ?? localStorage;
-    const flag = new URLSearchParams(search).get("notrack");
+    // The privacy notice prints both addresses: a full stop or a comma copied with one must not
+    // turn "allow again" into "opt out".
+    const clean = (/** @type {string} */ text) =>
+      text.replace(/[\s.,;:)]+$/, "");
+    const found = [...new URLSearchParams(search)].find(
+      ([name]) => clean(name) === "notrack",
+    );
+    const flag = found ? clean(found[1]) : null;
     if (flag === "0") store.removeItem(OPT_OUT_KEY);
     else if (flag !== null) store.setItem(OPT_OUT_KEY, "1");
     return store.getItem(OPT_OUT_KEY) === "1";
