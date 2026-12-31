@@ -7,6 +7,7 @@ import {
   buildLocalBusiness,
   buildService,
   languageAlternates,
+  pageTitle,
   serviceAreaCities,
   publicPath,
   trimTrailingSlash,
@@ -190,5 +191,20 @@ describe("buildBreadcrumbs", () => {
         item: `${site.url}/servicios/relajante`,
       },
     ]);
+  });
+});
+
+describe("pageTitle", () => {
+  it("adds the name of the business when both fit in a search result", () => {
+    expect(pageTitle("Masaje relajante a domicilio en Monterrey", "Acme")).toBe(
+      "Masaje relajante a domicilio en Monterrey | Acme",
+    );
+  });
+
+  it("leaves the name out when the title would be cut", () => {
+    const title = "Reflexología de pies y manos a domicilio en Monterrey";
+    expect(pageTitle(title, "Masajes Relax")).toBe(title);
+    expect(pageTitle("a".repeat(56), "b")).toHaveLength(60);
+    expect(pageTitle("a".repeat(57), "b")).toHaveLength(57);
   });
 });

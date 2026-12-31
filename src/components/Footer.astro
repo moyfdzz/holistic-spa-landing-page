@@ -1,6 +1,7 @@
 ---
 import { Icon } from "astro-icon/components";
 import { site } from "../config/site.js";
+import { placeName } from "../utils/coverage.js";
 import {
   getLangFromUrl,
   getLocalizedPath,
@@ -35,7 +36,7 @@ const socials = [
           <span>{site.name}</span>
         </a>
         <p>{site.city}</p>
-        <p>{site.region}</p>
+        <p>{placeName(site.region, lang)}</p>
         <p>
           <a href={telephone} class="footer__phone">
             {site.phone}
@@ -49,31 +50,6 @@ const socials = [
         <a href={getLocalizedPath("/#about", lang)}>{t("nav.about")}</a>
         <a href={getLocalizedPath("/#services", lang)}>{t("nav.services")}</a>
         <a href={getLocalizedPath("/contact", lang)}>{t("nav.contact")}</a>
-      </nav>
-
-      <nav class="footer__col" aria-label={t("footer.discover")}>
-        <h2 class="footer__title">{t("footer.discover")}</h2>
-        <a
-          href="https://drbline.com/tipos-de-masaje-y-beneficios-para-la-salud/"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          {t("footer.massageTypes")}
-        </a>
-        <a
-          href="https://www.mayoclinic.org/es/tests-procedures/massage-therapy/about/pac-20384595"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          {t("footer.massageBenefits")}
-        </a>
-        <a
-          href="https://www.doctorbarret.com/que-es-una-limpieza-facial-profunda-y-cuales-son-sus-beneficios/"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          {t("footer.facialBenefits")}
-        </a>
       </nav>
 
       <nav class="footer__col" aria-label={t("footer.support")}>

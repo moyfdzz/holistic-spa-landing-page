@@ -15,7 +15,12 @@ import {
   getLocalizedPath,
   useTranslations,
 } from "../i18n/utils.js";
-import { buildBreadcrumbs, buildService, publicPath } from "../utils/seo.js";
+import {
+  buildBreadcrumbs,
+  buildService,
+  pageTitle,
+  publicPath,
+} from "../utils/seo.js";
 import { buildWhatsAppUrl } from "../utils/whatsapp.js";
 
 interface Props {
@@ -56,7 +61,7 @@ const jsonLd = [
 ---
 
 <BaseLayout
-  title={`${detail.title} | ${site.shortName}`}
+  title={pageTitle(detail.title, site.shortName)}
   description={detail.description}
   jsonLd={jsonLd}
 >
@@ -153,7 +158,7 @@ const jsonLd = [
 
         <aside class="service__care" aria-labelledby="care-title">
           <h2 id="care-title">{t("servicePage.careTitle")}</h2>
-          <p>{t("servicePage.careText")}</p>
+          <p>{detail.care ?? t("servicePage.careText")}</p>
         </aside>
       </div>
     </div>

@@ -81,17 +81,17 @@ export const services = [
         name: "Masaje descontracturante",
         description:
           "Presión firme sobre nudos y zonas tensas de espalda, cuello y hombros.",
-        benefits: ["Alivia contracturas", "Libera tensión muscular"],
+        benefits: ["Ayuda a soltar la tensión", "Presión firme y localizada"],
         imageAlt:
-          "Terapeuta presionando con firmeza la espalda alta de una persona boca abajo para aliviar una contractura",
+          "Terapeuta presionando con firmeza la espalda alta de una persona acostada boca abajo",
       },
       en: {
         name: "Deep-tissue massage",
         description:
           "Firm pressure on knots and tense areas of the back, neck and shoulders.",
-        benefits: ["Relieves muscle knots", "Releases muscle tension"],
+        benefits: ["Helps release tension", "Firm, focused pressure"],
         imageAlt:
-          "Therapist pressing firmly on the upper back of a person lying face down to release a muscle knot",
+          "Therapist pressing firmly on the upper back of a person lying face down",
       },
     },
   },
@@ -105,16 +105,16 @@ export const services = [
       es: {
         name: "Masaje linfático",
         description:
-          "Movimientos suaves y rítmicos que estimulan la circulación linfática y reducen la retención de líquidos.",
-        benefits: ["Reduce la hinchazón", "Estimula la circulación"],
+          "Movimientos suaves y rítmicos para la sensación de piernas cansadas o hinchadas.",
+        benefits: ["Para piernas cansadas", "Suave y rítmico"],
         imageAlt:
           "Terapeuta realizando un drenaje linfático con movimientos suaves en la pierna de una persona acostada boca arriba",
       },
       en: {
         name: "Lymphatic drainage",
         description:
-          "Gentle rhythmic movements that stimulate lymph flow and reduce fluid retention and swelling.",
-        benefits: ["Reduces swelling", "Stimulates circulation"],
+          "Gentle, rhythmic strokes for tired or swollen-feeling legs.",
+        benefits: ["For tired legs", "Gentle and rhythmic"],
         imageAlt:
           "Therapist doing gentle lymphatic drainage strokes on the leg of a person lying on their back",
       },
@@ -128,7 +128,7 @@ export const services = [
     durations: MASSAGE_DURATIONS,
     text: {
       es: {
-        name: "Masaje Shiatsu",
+        name: "Masaje shiatsu",
         description:
           "Técnica japonesa de presión con los dedos sobre puntos de energía para reequilibrar cuerpo y mente.",
         benefits: ["Equilibra cuerpo y mente", "Calma la tensión"],
@@ -155,16 +155,16 @@ export const services = [
       es: {
         name: "Masaje deportivo",
         description:
-          "Prepara o recupera los músculos antes o después de entrenar, mejora la flexibilidad y reduce las molestias.",
-        benefits: ["Mejora la flexibilidad", "Acelera la recuperación"],
+          "Prepara los músculos antes de entrenar o ayuda a recuperarlos después, y mejora la flexibilidad.",
+        benefits: ["Mejora la flexibilidad", "Acompaña tu recuperación"],
         imageAlt:
           "Terapeuta masajeando la pierna musculosa de un deportista acostado boca abajo y cubierto con una toalla",
       },
       en: {
         name: "Sports massage",
         description:
-          "Prepares or recovers muscles before or after training, improving flexibility and reducing soreness.",
-        benefits: ["Improves flexibility", "Speeds up recovery"],
+          "Prepares the muscles before training or helps them recover afterwards, and improves flexibility.",
+        benefits: ["Improves flexibility", "Supports your recovery"],
         imageAlt:
           "Therapist massaging the muscular leg of an athlete lying face down and covered with a towel",
       },
@@ -230,18 +230,18 @@ export const services = [
       es: {
         name: "Masaje prenatal",
         description:
-          "Posiciones seguras y cómodas para aliviar las molestias de espalda, piernas y cadera durante el embarazo.",
-        benefits: ["Alivia la espalda y la cadera", "Cómodo y seguro"],
+          "Posiciones cómodas, de lado o recostada sobre almohadas, para descansar espalda, piernas y cadera durante el embarazo.",
+        benefits: ["Descanso para espalda y cadera", "En posiciones cómodas"],
         imageAlt:
-          "Mujer embarazada recostada con almohadas mientras una terapeuta le da un masaje suave y seguro",
+          "Mujer embarazada recostada con almohadas mientras una terapeuta le da un masaje suave",
       },
       en: {
         name: "Prenatal massage",
         description:
-          "Safe, comfortable positioning to relieve back, leg and hip discomfort during pregnancy.",
-        benefits: ["Eases back and hip pain", "Comfortable and safe"],
+          "Comfortable positions, on your side or reclined on pillows, to rest your back, legs and hips during pregnancy.",
+        benefits: ["Rest for back and hips", "In comfortable positions"],
         imageAlt:
-          "Pregnant woman reclining with pillows while a therapist gives her a gentle, safe massage",
+          "Pregnant woman reclining with pillows while a therapist gives her a gentle massage",
       },
     },
   },

@@ -295,7 +295,7 @@ test.describe("languages", () => {
       .first()
       .click();
     await expect(page).toHaveURL(/\/en\/contact$/);
-    await expect(page.locator("h1")).toContainText("Contact Us Today");
+    await expect(page.locator("h1")).toContainText("contact us");
 
     await page.goto("/#services");
     await page
@@ -425,7 +425,7 @@ test.describe("page structure for screen readers and search engines", () => {
     await page.goto("/");
     const headings = await page.locator("main h2, main h3").allTextContents();
     const names = headings.map((text) => text.replace(/\s+/g, " ").trim());
-    expect(names.filter((n) => n === "Nuestros Servicios")).toHaveLength(1);
+    expect(names.filter((n) => n === "Nuestros servicios")).toHaveLength(1);
     expect(new Set(names).size).toBe(names.length);
   });
 
@@ -789,7 +789,7 @@ test.describe("contact page", () => {
     await expect(page.locator("#contact-form")).toBeVisible();
     await expect(page.getByLabel("Nombre")).toBeVisible();
     await expect(
-      page.getByLabel("Correo Electrónico (opcional)"),
+      page.getByLabel("Correo electrónico (opcional)"),
     ).toBeVisible();
     await expect(page.getByLabel("Teléfono", { exact: true })).toBeVisible();
     await expect(page.getByLabel(/Cómo prefieres/)).toHaveValue("whatsapp");
@@ -872,7 +872,7 @@ test.describe("contact form", () => {
     await page.getByRole("button", { name: "Enviar" }).click();
     await expect(page.locator("#email-error")).toBeVisible();
     await page
-      .getByLabel("Correo Electrónico", { exact: true })
+      .getByLabel("Correo electrónico", { exact: true })
       .fill("ana@gmail.con");
     await expect(page.locator("#email-error")).toHaveCount(0);
     await page

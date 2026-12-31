@@ -4,6 +4,7 @@
  * @module data/privacy
  */
 import { site } from "../config/site.js";
+import { placeName } from "../utils/coverage.js";
 import { clientDataMonths, formCopyDays } from "./retention.js";
 
 /** Date of the last change, as `YYYY-MM-DD`. Update it whenever the text changes. */
@@ -169,7 +170,7 @@ export const privacy = {
         id: "responsable",
         heading: "1. Who is responsible",
         paragraphs: [
-          `The controller of your personal data is ${site.name}, an at-home massage and facial service in ${site.area}.`,
+          `The controller of your personal data is ${site.name}, an at-home massage and facial service in ${placeName(site.area, "en")}.`,
           `For any privacy matter you can message us on WhatsApp or call ${site.phone}, or use the contact form on this site.`,
         ],
       },

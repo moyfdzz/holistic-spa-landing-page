@@ -18,7 +18,7 @@ import ContactForm, {
 } from "./ContactForm.jsx";
 
 const services = [
-  { slug: "shiatsu", name: "Masaje Shiatsu", durations: [60, 90, 120] },
+  { slug: "shiatsu", name: "Masaje shiatsu", durations: [60, 90, 120] },
   { slug: "facial", name: "Facial", durations: [60] },
   { slug: "prenatal", name: "Masaje prenatal", durations: [60, 90, 120] },
 ];
@@ -78,7 +78,7 @@ function fillValid() {
   fireEvent.change(screen.getByLabelText(/Cómo prefieres/), {
     target: { value: "email" },
   });
-  type("Correo Electrónico", "ana@example.com");
+  type("Correo electrónico", "ana@example.com");
   fireEvent.click(screen.getByLabelText(/He leído y acepto/));
 }
 
@@ -144,7 +144,7 @@ describe("ContactForm", () => {
     const phone = screen.getByLabelText("Teléfono");
     expect(phone).toBeRequired();
     expect(phone).toHaveAttribute("aria-required", "true");
-    const email = screen.getByLabelText("Correo Electrónico (opcional)");
+    const email = screen.getByLabelText("Correo electrónico (opcional)");
     expect(email).not.toBeRequired();
     expect(email).toHaveAttribute("aria-required", "false");
 
@@ -163,13 +163,13 @@ describe("ContactForm", () => {
     setup();
     const method = screen.getByLabelText(/Cómo prefieres/);
     fireEvent.change(method, { target: { value: "email" } });
-    expect(screen.getByLabelText("Correo Electrónico")).toBeRequired();
+    expect(screen.getByLabelText("Correo electrónico")).toBeRequired();
     expect(screen.getByLabelText("Teléfono (opcional)")).not.toBeRequired();
 
     fireEvent.change(method, { target: { value: "phone" } });
     expect(screen.getByLabelText("Teléfono")).toBeRequired();
     expect(
-      screen.getByLabelText("Correo Electrónico (opcional)"),
+      screen.getByLabelText("Correo electrónico (opcional)"),
     ).not.toBeRequired();
   });
 
@@ -225,23 +225,23 @@ describe("ContactForm", () => {
     fillValid();
     expect(screen.queryByRole("button", { name: /Quisiste decir/ })).toBeNull();
 
-    type("Correo Electrónico", "ana@gmial.con");
+    type("Correo electrónico", "ana@gmial.con");
     const hint = screen.getByRole("button", {
       name: "¿Quisiste decir ana@gmail.com?",
     });
-    expect(screen.getByLabelText("Correo Electrónico")).toHaveAttribute(
+    expect(screen.getByLabelText("Correo electrónico")).toHaveAttribute(
       "aria-describedby",
       "email-hint",
     );
     fireEvent.click(hint);
-    expect(screen.getByLabelText("Correo Electrónico")).toHaveFocus();
-    expect(screen.getByLabelText("Correo Electrónico")).toHaveValue(
+    expect(screen.getByLabelText("Correo electrónico")).toHaveFocus();
+    expect(screen.getByLabelText("Correo electrónico")).toHaveValue(
       "ana@gmail.com",
     );
     expect(screen.queryByRole("button", { name: /Quisiste decir/ })).toBeNull();
 
     // The email as typed may be right: the form still sends it.
-    type("Correo Electrónico", "ana@example.con");
+    type("Correo electrónico", "ana@example.con");
     fireEvent.click(screen.getByRole("button", { name: "Enviar" }));
     await waitFor(() => expect(fetch).toHaveBeenCalled());
     const [, options] = vi.mocked(fetch).mock.calls[0];
@@ -610,13 +610,9 @@ describe("ContactForm", () => {
       setup({ lang: "en" });
       expect(screen.getByLabelText("Name")).toHaveValue("Ana García");
       expect(screen.getByLabelText("Phone")).toHaveValue("8112345678");
-      expect(screen.getByLabelText("What do you have in mind?")).toHaveValue(
-        "Hola",
-      );
+      expect(screen.getByLabelText("How can we help?")).toHaveValue("Hola");
       expect(screen.getByLabelText(/How would you like/)).toHaveValue("phone");
-      expect(screen.getByLabelText(/Service of interest/)).toHaveValue(
-        "shiatsu",
-      );
+      expect(screen.getByLabelText(/Which service\?/)).toHaveValue("shiatsu");
       expect(screen.getByLabelText(/Session length/)).toHaveValue("90");
       expect(screen.getByLabelText(/I have read and accept/)).not.toBeChecked();
     });
