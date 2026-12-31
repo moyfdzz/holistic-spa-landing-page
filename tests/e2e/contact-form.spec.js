@@ -241,11 +241,11 @@ test.describe("contact form: draft", () => {
     await expect(page).toHaveURL(/\/en\/contact\?service=shiatsu$/);
     await expect(page.getByRole("button", { name: "Send" })).toBeEnabled();
     await expect(page.getByLabel("Name")).toHaveValue("Ana Prueba");
-    await expect(page.getByLabel("What do you have in mind?")).toHaveValue(
+    await expect(page.getByLabel("How can we help?")).toHaveValue(
       "Hola, es una prueba",
     );
     await expect(page.getByLabel(/How would you like/)).toHaveValue("email");
-    await expect(page.getByLabel(/Service of interest/)).toHaveValue("shiatsu");
+    await expect(page.getByLabel(/Which service\?/)).toHaveValue("shiatsu");
     await expect(page.getByLabel(/Session length/)).toHaveValue("90");
     // Accepting the privacy notice is never remembered.
     await expect(page.getByLabel(/I have read and accept/)).not.toBeChecked();
@@ -253,7 +253,7 @@ test.describe("contact form: draft", () => {
     await page.reload();
     await expect(page.getByRole("button", { name: "Send" })).toBeEnabled();
     await expect(page.getByLabel("Name")).toHaveValue("Ana Prueba");
-    await expect(page.getByLabel(/Service of interest/)).toHaveValue("shiatsu");
+    await expect(page.getByLabel(/Which service\?/)).toHaveValue("shiatsu");
   });
 
   test("the form asks not to write health details and shows the short privacy notice, in both languages", async ({

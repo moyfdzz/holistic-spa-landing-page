@@ -12,6 +12,7 @@
  * @property {string} description - Description for search results and sharing, about 150 characters.
  * @property {string[]} paragraphs - What the service is and how it is done.
  * @property {string[]} idealFor - Who it suits, as short items.
+ * @property {string} [care] - What to do before booking, when the service has its own rule. It replaces the text every other service page shows (`servicePage.careText`), so the page gives one rule only.
  */
 
 /** @type {Record<string, { es: ServiceDetailText, en: ServiceDetailText }>} */
@@ -20,24 +21,24 @@ export const serviceDetails = {
     es: {
       title: "Masaje relajante a domicilio en Monterrey",
       description:
-        "Masaje relajante en tu casa, en Monterrey y su área metropolitana. Movimientos suaves para soltar el estrés y descansar mejor. Reserva por WhatsApp.",
+        "Masaje relajante en tu casa, en Monterrey y municipios cercanos. Movimientos suaves para soltar el estrés y descansar mejor. Reserva por WhatsApp.",
       paragraphs: [
         "El masaje relajante usa movimientos largos, suaves y pausados sobre espalda, cuello, hombros, brazos y piernas. El ritmo es lento y la presión es ligera o media, siempre a tu gusto.",
         "Es el masaje ideal para desconectarte de la semana sin salir de tu casa: al terminar no tienes que manejar ni salir a la calle, solo seguir descansando.",
       ],
       idealFor: [
         "Días de mucho estrés o cansancio",
-        "Quien duerme mal o le cuesta desconectarse",
+        "Si duermes mal o te cuesta desconectarte",
         "Tu primer masaje, si no sabes cuál elegir",
       ],
     },
     en: {
       title: "Relaxing massage at home in Monterrey",
       description:
-        "Relaxing massage at your home in Monterrey and its metro area. Smooth, slow strokes to let go of stress and rest better. Book on WhatsApp.",
+        "Relaxing massage at your home, in Monterrey and nearby municipalities. Smooth, slow strokes to let go of stress and rest better. Book on WhatsApp.",
       paragraphs: [
         "A relaxing massage uses long, smooth and slow strokes on the back, neck, shoulders, arms and legs. The pace is slow and the pressure light or medium, always as you like it.",
-        "It is the massage to unwind from the week without leaving home: when it ends you do not have to drive or go out, you just keep resting.",
+        "It is the ideal massage to unwind from the week without leaving home: when it ends you do not have to drive or go out, you just keep resting.",
       ],
       idealFor: [
         "Stressful or tiring days",
@@ -50,7 +51,7 @@ export const serviceDetails = {
     es: {
       title: "Masaje descontracturante a domicilio en Monterrey",
       description:
-        "Masaje descontracturante en tu casa en Monterrey: presión firme en nudos de espalda, cuello y hombros para soltar la tensión muscular. Reserva por WhatsApp.",
+        "Masaje descontracturante en tu casa en Monterrey: presión firme en nudos de espalda, cuello y hombros para soltar la tensión. Reserva por WhatsApp.",
       paragraphs: [
         "El masaje descontracturante trabaja con presión firme y localizada sobre los nudos y las zonas tensas, sobre todo en espalda, cuello y hombros. La presión se ajusta contigo durante la sesión.",
         "Ayuda a soltar la tensión que se acumula por estar muchas horas sentado, por cargar peso o por el estrés. Es normal sentir la zona trabajada un poco sensible al día siguiente.",
@@ -92,7 +93,7 @@ export const serviceDetails = {
       ],
     },
     en: {
-      title: "Lymphatic drainage massage at home in Monterrey",
+      title: "Lymphatic drainage at home in Monterrey",
       description:
         "Lymphatic drainage massage at your home in Monterrey. Gentle, rhythmic strokes that help with the feeling of swelling. Book on WhatsApp.",
       paragraphs: [
@@ -140,10 +141,10 @@ export const serviceDetails = {
     es: {
       title: "Masaje deportivo a domicilio en Monterrey",
       description:
-        "Masaje deportivo en tu casa en Monterrey, antes o después de entrenar: prepara los músculos, mejora la flexibilidad y ayuda a recuperarte. Reserva por WhatsApp.",
+        "Masaje deportivo en tu casa en Monterrey, antes o después de entrenar: prepara los músculos y mejora la flexibilidad. Reserva por WhatsApp.",
       paragraphs: [
         "El masaje deportivo combina técnicas firmes y estiramientos para preparar los músculos antes de un entrenamiento o una competencia, o para ayudar a recuperarlos después.",
-        "Se enfoca en las zonas que más trabajas según tu deporte, como piernas para quien corre o espalda y hombros para quien levanta pesas o nada.",
+        "Se enfoca en las zonas que más trabajas según tu deporte, como las piernas si corres, o la espalda y los hombros si nadas o levantas pesas.",
       ],
       idealFor: [
         "Quien corre, va al gimnasio o practica algún deporte",
@@ -154,7 +155,7 @@ export const serviceDetails = {
     en: {
       title: "Sports massage at home in Monterrey",
       description:
-        "Sports massage at your home in Monterrey, before or after training: prepares the muscles, improves flexibility and helps you recover. Book on WhatsApp.",
+        "Sports massage at your home in Monterrey, before or after training: prepares the muscles and improves flexibility. Book on WhatsApp.",
       paragraphs: [
         "A sports massage combines firm techniques and stretching to prepare the muscles before training or a competition, or to help them recover afterwards.",
         "It focuses on the areas your sport works most, such as the legs for runners or the back and shoulders for people who lift weights or swim.",
@@ -170,7 +171,7 @@ export const serviceDetails = {
     es: {
       title: "Facial de limpieza profunda a domicilio en Monterrey",
       description:
-        "Facial de limpieza profunda en tu casa en Monterrey: limpieza, exfoliación, extracción y mascarilla para una piel más limpia y renovada. Reserva por WhatsApp.",
+        "Facial de limpieza profunda en tu casa en Monterrey: limpieza, exfoliación, extracción y mascarilla para una piel más limpia. Reserva por WhatsApp.",
       paragraphs: [
         "El facial de limpieza profunda sigue varios pasos: limpieza, exfoliación, extracción de impurezas y una mascarilla final. Dura 60 minutos.",
         "Deja la piel más limpia y fresca. Si tu piel es sensible o usas algún tratamiento dermatológico, avísanos por WhatsApp o en persona antes de tu facial.",
@@ -200,7 +201,7 @@ export const serviceDetails = {
     es: {
       title: "Facial hidratante a domicilio en Monterrey",
       description:
-        "Facial hidratante en tu casa en Monterrey: productos nutritivos y un suave masaje facial que devuelven la hidratación y el brillo a tu piel. Reserva por WhatsApp.",
+        "Facial hidratante en tu casa en Monterrey: productos nutritivos y un suave masaje facial para una piel hidratada y luminosa. Reserva por WhatsApp.",
       paragraphs: [
         "El facial hidratante combina productos nutritivos con un masaje facial suave. Dura 60 minutos y es una experiencia muy relajante.",
         "Ayuda a la piel seca o apagada a recuperar hidratación y luminosidad, algo que se agradece con el clima seco y el sol de Monterrey. Si tu piel es sensible, avísanos por WhatsApp o en persona antes de tu facial.",
@@ -230,30 +231,32 @@ export const serviceDetails = {
     es: {
       title: "Masaje prenatal a domicilio en Monterrey",
       description:
-        "Masaje prenatal en tu casa en Monterrey, en posiciones cómodas y seguras para aliviar las molestias de espalda, piernas y cadera del embarazo. Reserva por WhatsApp.",
+        "Masaje prenatal en tu casa en Monterrey, en posiciones cómodas, para descansar espalda, piernas y cadera durante el embarazo. Reserva por WhatsApp.",
       paragraphs: [
-        "El masaje prenatal se hace de lado o recostada con almohadas, nunca boca abajo, para que estés cómoda y segura. La presión es suave y se enfoca en espalda, cadera, piernas y pies.",
-        "Recibirlo en casa evita traslados y te permite descansar después. Antes de reservar, consulta a tu médico. Cuéntanos por WhatsApp o en persona de cuántas semanas estás y si tienes alguna indicación especial.",
+        "Durante el masaje prenatal estás de lado o recostada sobre almohadas, nunca boca abajo, para que estés cómoda. La presión es suave y se enfoca en espalda, cadera, piernas y pies.",
+        "Recibirlo en casa evita traslados y te permite descansar después.",
       ],
       idealFor: [
-        "Molestias de espalda, cadera o piernas en el embarazo",
+        "Espalda, cadera o piernas cansadas en el embarazo",
         "Futuras mamás que necesitan un momento de descanso",
         "Quien prefiere no salir de casa",
       ],
+      care: "Antes de reservar, consulta a tu médico. Cuéntanos por WhatsApp o en persona de cuántas semanas estás y si tienes una lesión reciente, alguna condición de salud o alguna indicación especial. Ofrecemos únicamente masajes profesionales.",
     },
     en: {
       title: "Prenatal massage at home in Monterrey",
       description:
-        "Prenatal massage at your home in Monterrey, in comfortable and safe positions to ease the back, leg and hip discomfort of pregnancy. Book on WhatsApp.",
+        "Prenatal massage at your home in Monterrey, in comfortable positions, to rest your back, legs and hips during pregnancy. Book on WhatsApp.",
       paragraphs: [
-        "A prenatal massage is given lying on your side or reclined with pillows, never face down, so you are comfortable and safe. The pressure is gentle and focuses on the back, hips, legs and feet.",
-        "Having it at home saves a trip and lets you rest afterwards. Before booking, check with your doctor. Tell us on WhatsApp or in person how many weeks along you are and any special instructions.",
+        "During a prenatal massage you lie on your side or reclined on pillows, never face down, so you are comfortable. The pressure is gentle and focuses on the back, hips, legs and feet.",
+        "Having it at home saves a trip and lets you rest afterwards.",
       ],
       idealFor: [
-        "Back, hip or leg discomfort during pregnancy",
+        "A tired back, hips or legs during pregnancy",
         "Moms-to-be who need a moment of rest",
         "People who prefer to stay at home",
       ],
+      care: "Before booking, check with your doctor. Tell us on WhatsApp or in person how many weeks along you are and whether you have a recent injury, a health condition or any special instructions. We offer professional massage only.",
     },
   },
   craniofacial: {
@@ -262,7 +265,7 @@ export const serviceDetails = {
       description:
         "Masaje craneofacial en tu casa en Monterrey: maniobras suaves en cabeza, rostro, mandíbula y cuello para soltar la tensión. Sesiones de 15 o 30 minutos.",
       paragraphs: [
-        "El masaje craneofacial trabaja con maniobras suaves sobre el cuero cabelludo, la frente, las sienes, la mandíbula y el cuello. Se recibe recostado.",
+        "El masaje craneofacial trabaja con maniobras suaves sobre el cuero cabelludo, la frente, las sienes, la mandíbula y el cuello. Lo recibes en una posición cómoda, sin moverte de casa.",
         "Es un masaje corto, de 15 o 30 minutos, y se puede sumar a otro servicio. Ayuda a soltar la tensión que se acumula en la cara y la mandíbula por el estrés o por apretar los dientes.",
       ],
       idealFor: [
@@ -290,9 +293,9 @@ export const serviceDetails = {
     es: {
       title: "Reflexología de pies y manos a domicilio en Monterrey",
       description:
-        "Reflexología de pies y manos en tu casa en Monterrey: presión suave en puntos específicos para relajarte y aliviar el cansancio. Sesiones de 15 o 30 minutos.",
+        "Reflexología de pies y manos en tu casa en Monterrey: presión suave en puntos específicos para relajarte. Sesiones de 15 o 30 minutos.",
       paragraphs: [
-        "La reflexología aplica presión suave con los dedos sobre puntos específicos de los pies y las manos. Se recibe recostado, de forma muy cómoda.",
+        "La reflexología aplica presión suave con los dedos sobre puntos específicos de los pies y las manos. La recibes en una posición muy cómoda.",
         "Es una sesión corta, de 15 o 30 minutos, que se puede sumar a otro servicio. Es muy relajante y ayuda con el cansancio de un día largo.",
       ],
       idealFor: [

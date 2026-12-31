@@ -14,6 +14,24 @@ export const serviceAreaCities = [
   ...siteConfig.coverage.extraCharge,
 ];
 
+/** Longest title a search result shows whole; a longer one is cut. */
+export const MAX_TITLE_LENGTH = 60;
+
+/** Longest description a search result shows whole. */
+export const MAX_DESCRIPTION_LENGTH = 155;
+
+/**
+ * Writes the title of a page with the name of the business after it, or alone when both
+ * together would be cut in the search results.
+ * @param {string} title - The title of the page, for example `Masaje relajante a domicilio en Monterrey`.
+ * @param {string} name - The name of the business.
+ * @returns {string} `title | name`, or only the title when that is over the limit.
+ */
+export function pageTitle(title, name) {
+  const full = `${title} | ${name}`;
+  return full.length <= MAX_TITLE_LENGTH ? full : title;
+}
+
 /**
  * Builds a full web address for a path of the site.
  * @param {string} path - A path starting with `/`, for example `/en/contact`.

@@ -18,6 +18,17 @@ export function joinList(items, lang) {
 }
 
 /**
+ * Writes a place of `site` (its area or region) for a language: the country is "México" in the
+ * business data and "Mexico" in English.
+ * @param {string} place - The place as written in `site`, for example `Nuevo León, México`.
+ * @param {"es" | "en"} lang - Language of the page.
+ * @returns {string} The place for that language.
+ */
+export function placeName(place, lang) {
+  return lang === "en" ? place.replace(/México$/, "Mexico") : place;
+}
+
+/**
  * Says which municipalities are covered, and in words that some zones have an extra charge.
  * The charge is its own sentence because it is not only for the second group: part of Santiago
  * has one too. No amount: the site never shows prices. The home page, the contact page and the FAQ all

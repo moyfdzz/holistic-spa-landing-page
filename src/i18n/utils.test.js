@@ -75,9 +75,9 @@ describe("useTranslations", () => {
   });
 
   it("fills in values", () => {
-    expect(useTranslations("en")("home.ctaTitle", { name: "Acme" })).toContain(
-      "Acme",
-    );
+    expect(
+      useTranslations("en")("footer.copyright", { year: 2026, name: "Acme" }),
+    ).toContain("Acme");
   });
 
   it("returns the key and warns when a text is missing everywhere", () => {

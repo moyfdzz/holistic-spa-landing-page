@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { site } from "../config/site.js";
-import { coverageText, joinList } from "./coverage.js";
+import { coverageText, joinList, placeName } from "./coverage.js";
 
 describe("joinList", () => {
   it("joins names with commas and the word of the language", () => {
@@ -39,5 +39,13 @@ describe("coverageText", () => {
 
   it("does not name a municipality that is not covered", () => {
     expect(coverageText("es")).not.toMatch(/Escobedo|Juárez/);
+  });
+});
+
+describe("placeName", () => {
+  it("writes the country in English on English pages only", () => {
+    expect(placeName("Nuevo León, México", "en")).toBe("Nuevo León, Mexico");
+    expect(placeName("Nuevo León, México", "es")).toBe("Nuevo León, México");
+    expect(placeName(site.area, "en")).toMatch(/Mexico$/);
   });
 });

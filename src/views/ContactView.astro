@@ -17,6 +17,7 @@ import {
   getLocalizedPath,
   useTranslations,
 } from "../i18n/utils.js";
+import { pageTitle } from "../utils/seo.js";
 import { buildWhatsAppUrl } from "../utils/whatsapp.js";
 
 const lang = getLangFromUrl(Astro.url);
@@ -33,7 +34,7 @@ const formKeyMark = { [FORM_KEY_ATTRIBUTE]: formKeyState(web3formsKey) };
 ---
 
 <BaseLayout
-  title={`${t("meta.contactTitle")} | ${site.shortName}`}
+  title={pageTitle(t("meta.contactTitle"), site.shortName)}
   description={t("meta.contactDescription")}
 >
   <Section class="contact" labelledby="contact-title">

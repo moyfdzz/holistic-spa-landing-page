@@ -3,7 +3,7 @@
     "contactTitle": "Book an at-home massage in Monterrey",
     "shareImageAlt": "Masajes Relax Monterrey: your moment of calm, at home. A massage table in a room with plants.",
     "homeTitle": "At-home massage in Monterrey | Masajes Relax Monterrey",
-    "homeDescription": "Relaxing and therapeutic massages and facials at home in Monterrey and its metro area. Book on WhatsApp and enjoy well-being in the comfort of your home.",
+    "homeDescription": "Relaxing and therapeutic massages, and facials, at your home in Monterrey and nearby municipalities. Book on WhatsApp.",
     "contactDescription": "Book your at-home massage or facial in Monterrey. Message us on WhatsApp, call us or fill in the form and we'll get back to you as soon as we can.",
     "privacyDescription": "Privacy Notice of Masajes Relax Monterrey: what data we collect, what we use it for and how to exercise your ARCO rights."
   },
@@ -41,23 +41,23 @@
   "about": {
     "title": "Why choose us?",
     "headline": "We bring well-being, relaxation and balance to your home.",
-    "lead": "We are proud of our clients' satisfaction. They experience a physical and emotional transformation through our massages.",
+    "lead": "We want you to finish every session feeling at ease and ready to book again.",
     "whoTitle": "Who attends you?",
     "whoText": "{name} attends you. She has given at-home massages since {year}, and she always comes herself: you know in advance who arrives at your home.",
     "since": "Since",
     "yearsPrefix": "Over",
     "yearsSuffix": "years caring for your well-being",
     "yearsText": "With years of practice in therapeutic massage and wellness techniques, we specialize in personalized experiences that improve our clients' quality of life.",
-    "servicesLabel": "Our Services",
-    "servicesText": "Discover our therapies and find the treatment that is right for you. Every session is tailored to your needs, giving you a unique experience of relaxation and healing.",
-    "cta": "Get more information",
+    "servicesLabel": "Our services",
+    "servicesText": "Explore our services and find the right massage for you. Every session is adapted to what you need, so you can relax and rest.",
+    "cta": "Ask for information",
     "imageAlt": "Illustration of a therapist preparing the massage table with towels, stones and candles in a serene space"
   },
   "services": {
-    "title": "Our Services",
-    "lead": "Below are the different services we offer to meet your needs.",
+    "title": "Our services",
+    "lead": "Here is what we offer.",
     "quote": "Ask for a quote",
-    "contactLink": "Ask through the form",
+    "contactLink": "Ask for information",
     "duration": "{time} min",
     "hint": "Swipe to see more services",
     "quoteMessage": "Hi, I'd like to ask for a quote for: {service}.",
@@ -68,16 +68,16 @@
   "faq": {
     "title": "Frequently asked questions",
     "lead": "We answer the most common questions about our at-home services.",
-    "link": "Request more information"
+    "link": "Ask for information"
   },
   "home": {
-    "ctaTitle": "Connect with {name} for your Well-Being Journey",
+    "ctaTitle": "Make time for yourself",
     "ctaText1": "Rejuvenate your body and mind with our massage therapies.",
-    "ctaText2": "Contact us today for personalized treatments and a unique relaxation experience.",
+    "ctaText2": "Contact us today for personalized sessions and a unique relaxation experience.",
     "ctaButton": "Contact us"
   },
   "contact": {
-    "title": "Your Relaxation Starts Here: Contact Us Today",
+    "title": "Your relaxation starts here: contact us",
     "lead": "If you have questions, want to learn about our services or book a session, we are here to help you relax body and mind.",
     "name": "Name",
     "email": "Email",
@@ -85,7 +85,7 @@
     "emailHint": "Did you mean {email}?",
     "phone": "Phone",
     "phoneOptional": "Phone (optional)",
-    "message": "What do you have in mind?",
+    "message": "How can we help?",
     "messageHint": "Please do not write health details here. Tell us on WhatsApp or in person.",
     "method": "How would you like us to contact you?",
     "methodEmail": "Email",
@@ -95,7 +95,7 @@
     "imageAlt": "Illustration of a serene massage room with natural light and plants",
     "errors": {
       "nameRequired": "Please enter your name.",
-      "nameTooLong": "The name cannot be longer than {max} characters.",
+      "nameTooLong": "Your name cannot be longer than {max} characters.",
       "emailRequired": "Please enter your email.",
       "emailInvalid": "Enter a valid email address, for example name@email.com.",
       "phoneRequired": "Please enter your phone number for WhatsApp or a phone call.",
@@ -103,10 +103,10 @@
       "messageTooLong": "The message cannot be longer than {max} characters.",
       "consentRequired": "You need to accept the Privacy Notice to send the form."
     },
-    "ctaTitle": "Let's Talk and Book Your Appointment",
+    "ctaTitle": "Let's talk and book your appointment",
     "ctaText1": "Ready for your relaxation session?",
     "ctaText2": "Call us, send us a message or fill in the form. We are here to give you the best at-home massage experience.",
-    "service": "Service of interest (optional)",
+    "service": "Which service? (optional)",
     "servicePlaceholder": "Choose a service",
     "duration": "Session length (optional)",
     "durationPlaceholder": "Choose a length",
@@ -136,13 +136,9 @@
   },
   "footer": {
     "company": "Company",
-    "discover": "Discover Well-Being",
-    "support": "Support",
+    "support": "Help",
     "social": "Social media",
-    "faq": "Frequently Asked Questions",
-    "massageTypes": "Types of massage",
-    "massageBenefits": "Benefits of massage",
-    "facialBenefits": "Facial cleansing and its benefits",
+    "faq": "Frequently asked questions",
     "socialLabel": "{name} on {network}",
     "copyright": "© {year} {name}.",
     "privacy": "Privacy Notice"
@@ -164,13 +160,13 @@
   "notFound": {
     "title": "We can't find this page",
     "lead": "The link may be mistyped, or the page may no longer exist.",
-    "home": "Go to home",
+    "home": "Go to the home page",
     "services": "See services",
     "contact": "Contact us"
   },
   "testimonials": {
     "title": "What our clients say",
-    "lead": "Real opinions from people who already received our at-home services.",
+    "lead": "Real reviews from clients who have had a session at home.",
     "rating": "{rating} out of 5 stars",
     "more": "See more reviews on Google",
     "translated": "Translated from Spanish",
@@ -187,7 +183,7 @@
     "sessionTitle": "How the session at your home works",
     "who": "{name} attends you. She has given at-home massages since {year} and always comes to your home herself.",
     "step1": "Message us on WhatsApp or with the form: tell us the service, the length, and the day and time you prefer.",
-    "step2": "We confirm the appointment and come to your home in the Monterrey metro area with everything needed.",
+    "step2": "We confirm the appointment and come to your home, in Monterrey and nearby municipalities, with everything needed.",
     "step3": "You only need a quiet space. When it ends, you keep resting at home.",
     "durationTitle": "Length",
     "durationText": "You can choose sessions of:",
