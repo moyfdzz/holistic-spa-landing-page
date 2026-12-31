@@ -43,7 +43,6 @@ export const testimonials = [
   {
     id: "google-2",
     rating: 5,
-    serviceSlug: "relajante",
     originalLang: "es",
     quote: {
       es: "Muy bien servicio! Sin duda volvería a tomar un masaje relajante nuevamente. Gracias por tanto profesionalismo.",
