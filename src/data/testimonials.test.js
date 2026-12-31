@@ -18,7 +18,6 @@ describe("isShortQuote", () => {
 /** @type {import("./testimonials.js").Testimonial} */
 const sample = {
   id: "sample",
-  author: "A.",
   rating: 5,
   originalLang: "es",
   quote: { es: "Excelente servicio.", en: "Excellent service." },
@@ -29,11 +28,13 @@ describe("validateTestimonial", () => {
     expect(validateTestimonial(sample)).toEqual([]);
   });
 
-  it("asks for the initial of the first name only", () => {
-    expect(validateTestimonial({ ...sample, author: "Ana" })).not.toEqual([]);
-    expect(validateTestimonial({ ...sample, author: "A. G." })).not.toEqual([]);
-    expect(validateTestimonial({ ...sample, author: "a." })).not.toEqual([]);
-    expect(validateTestimonial({ ...sample, author: "Á." })).toEqual([]);
+  it("refuses anything about the author, even an initial", () => {
+    for (const author of ["Ana", "A.", ""]) {
+      const withAuthor = /** @type {typeof sample} */ (
+        /** @type {unknown} */ ({ ...sample, author })
+      );
+      expect(validateTestimonial(withAuthor), author).not.toEqual([]);
+    }
   });
 
   it("checks the original language, the rating and both texts", () => {
@@ -65,5 +66,9 @@ describe("the real testimonials list", () => {
     }
     const ids = testimonials.map((item) => item.id);
     expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it("starts with the review of the client of more than a year", () => {
+    expect(testimonials[0].quote.es).toContain("más de un año");
   });
 });

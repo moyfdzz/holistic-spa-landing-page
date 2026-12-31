@@ -104,8 +104,19 @@ const serviceName = (slug?: string) =>
                       {t("testimonials.readMore")}
                     </button>
                   </div>
-                  <figcaption class="review__author">
-                    <strong>{item.author}</strong>
+                  {/* Nothing about the author: no name and no initial (REL-83). */}
+                  <figcaption class="review__source">
+                    {site.googleReviewsUrl ? (
+                      <a
+                        href={site.googleReviewsUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        {t("testimonials.source")}
+                      </a>
+                    ) : (
+                      <strong>{t("testimonials.source")}</strong>
+                    )}
                     {serviceName(item.serviceSlug) && (
                       <span>{serviceName(item.serviceSlug)}</span>
                     )}
@@ -310,13 +321,31 @@ const serviceName = (slug?: string) =>
     outline-offset: 2px;
   }
 
-  .review__author {
+  .review__source {
     display: grid;
     gap: 0.15rem;
+    justify-items: start;
     font-size: var(--text-sm);
   }
 
-  .review__author span {
+  .review__source a,
+  .review__source strong {
+    font-weight: 700;
+    color: inherit;
+  }
+
+  /* Tall enough to tap (24px or more). */
+  .review__source a {
+    padding-block: 0.25rem;
+    text-underline-offset: 0.2em;
+  }
+
+  .review__source a:focus-visible {
+    outline: 3px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  .review__source span {
     color: var(--color-text-muted);
   }
 
