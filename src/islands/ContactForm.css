@@ -114,6 +114,22 @@
   cursor: pointer;
 }
 
+/* A quiet line of help: the note under the message and the short privacy notice. */
+.cf__note {
+  margin-top: var(--space-2);
+  font-size: var(--text-sm);
+}
+
+.cf__notice {
+  width: 100%;
+  margin-top: 0;
+}
+
+.cf__notice a {
+  color: var(--sage-700);
+  font-weight: 700;
+}
+
 .cf__consent-field {
   width: 100%;
 }
