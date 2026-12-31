@@ -28,6 +28,14 @@ describe("service details", () => {
       en.servicePage,
     ]);
     expect(texts).not.toMatch(/al reservar|when you book|when booking/i);
+    // Every sentence that asks the client to tell something says where.
+    const asks = texts
+      .split(/(?<=[.!?])\s+|","/)
+      .filter((sentence) => /cuéntanos|avísanos|tell us/i.test(sentence));
+    expect(asks.length).toBeGreaterThan(0);
+    for (const sentence of asks) {
+      expect(sentence, sentence).toMatch(/WhatsApp/);
+    }
     for (const care of [es.servicePage.careText, en.servicePage.careText]) {
       expect(care).toContain("WhatsApp");
       expect(care).toMatch(/en persona|in person/);

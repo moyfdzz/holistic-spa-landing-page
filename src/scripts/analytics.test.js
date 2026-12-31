@@ -60,6 +60,14 @@ describe("readOptOut", () => {
     expect(readOptOut("?notrack=0", store)).toBe(false);
   });
 
+  it("reads an address copied from the privacy notice with the punctuation after it", () => {
+    const store = memory();
+    expect(readOptOut("?notrack.", store)).toBe(true);
+    expect(readOptOut("?notrack=0.", store)).toBe(false);
+    expect(readOptOut("?notrack=0,", store)).toBe(false);
+    expect(readOptOut("", store)).toBe(false);
+  });
+
   it("does not fail when the storage is blocked", () => {
     const broken = {
       getItem: () => {

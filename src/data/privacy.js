@@ -63,7 +63,7 @@ export const privacy = {
         id: "sensibles",
         heading: "3. Datos de salud (datos sensibles)",
         paragraphs: [
-          "El formulario del sitio no pide datos de salud, y te pedimos no escribirlos en él. Si estás embarazada, tienes una lesión o alguna condición de salud que debamos conocer, cuéntanoslo por WhatsApp o en persona antes de tu masaje.",
+          "El formulario del sitio no pide datos de salud, y te pedimos no escribirlos en él. Lo único que puede indicar algo de tu salud es el servicio que elijas (por ejemplo, masaje prenatal), que es opcional. Si estás embarazada, tienes una lesión o alguna condición de salud que debamos conocer, cuéntanoslo por WhatsApp o en persona antes de tu masaje.",
           "Compartir esa información es opcional y es decisión tuya. La usamos únicamente para adaptar el masaje y evitar hacerte daño. No la compartimos con nadie y no se guarda en este sitio web. Al compartirla, nos das tu consentimiento expreso para ese fin.",
         ],
       },
@@ -148,7 +148,8 @@ export const privacy = {
         closing: [
           "No guardamos tu dirección IP en nuestras estadísticas ni en los registros del sitio, ni tu nombre ni nada que permita identificarte. Cloudflare, que aloja el sitio, procesa tu dirección IP para mostrarte la página y protegerlo de ataques. Para contar visitas usamos un código que se calcula con un valor secreto que cambia cada día y se borra, por lo que no podemos reconocerte de un día a otro.",
           "Respetamos la señal «No rastrear» y el Control Global de Privacidad de tu navegador: si están activados, no medimos tu visita. Conservamos los eventos individuales un máximo de 13 meses y después solo guardamos totales.",
-          `También puedes pedir tú mismo que no midamos tus visitas: abre una vez ${optOutAddress} en tu navegador. Para volver a permitirlo, abre ${optOutAddress}=0.`,
+          `También puedes pedir tú mismo que no midamos tus visitas. Abre una vez esta dirección en tu navegador: ${optOutAddress}`,
+          `Para volver a permitirlo, abre esta otra: ${optOutAddress}=0`,
         ],
       },
       {
@@ -193,7 +194,7 @@ export const privacy = {
         id: "sensibles",
         heading: "3. Health data (sensitive data)",
         paragraphs: [
-          "The website form does not ask for health data, and we ask you not to write it there. If you are pregnant, have an injury or a health condition we should know about, tell us on WhatsApp or in person before your massage.",
+          "The website form does not ask for health data, and we ask you not to write it there. The only thing that can say something about your health is the service you choose (for example, prenatal massage), which is optional. If you are pregnant, have an injury or a health condition we should know about, tell us on WhatsApp or in person before your massage.",
           "Sharing that information is optional and your own choice. We use it only to adapt the massage and avoid harming you. We do not share it with anyone and it is not stored on this website. By sharing it, you give your express consent for that purpose.",
         ],
       },
@@ -276,7 +277,8 @@ export const privacy = {
         closing: [
           "We do not store your IP address in our statistics or in the site's logs, nor your name or anything that could identify you. Cloudflare, which hosts the site, processes your IP address to show you the page and protect it from attacks. To count visits we use a code calculated with a secret value that changes every day and is deleted, so we cannot recognize you from one day to the next.",
           "We respect the Do Not Track signal and the Global Privacy Control of your browser: if either is on, we do not measure your visit. We keep individual events for 13 months at most and after that we only keep totals.",
-          `You can also ask us yourself not to measure your visits: open ${optOutAddress} once in your browser. To allow it again, open ${optOutAddress}=0.`,
+          `You can also ask us yourself not to measure your visits. Open this address once in your browser: ${optOutAddress}`,
+          `To allow it again, open this one: ${optOutAddress}=0`,
         ],
       },
       {

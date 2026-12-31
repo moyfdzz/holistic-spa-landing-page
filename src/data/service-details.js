@@ -233,7 +233,7 @@ export const serviceDetails = {
         "Masaje prenatal en tu casa en Monterrey, en posiciones cómodas y seguras para aliviar las molestias de espalda, piernas y cadera del embarazo. Reserva por WhatsApp.",
       paragraphs: [
         "El masaje prenatal se hace de lado o recostada con almohadas, nunca boca abajo, para que estés cómoda y segura. La presión es suave y se enfoca en espalda, cadera, piernas y pies.",
-        "Recibirlo en casa evita traslados y te permite descansar después. Antes de reservar, consulta a tu médico y cuéntanos de cuántas semanas estás y si tienes alguna indicación especial.",
+        "Recibirlo en casa evita traslados y te permite descansar después. Antes de reservar, consulta a tu médico. Cuéntanos por WhatsApp o en persona de cuántas semanas estás y si tienes alguna indicación especial.",
       ],
       idealFor: [
         "Molestias de espalda, cadera o piernas en el embarazo",
@@ -247,7 +247,7 @@ export const serviceDetails = {
         "Prenatal massage at your home in Monterrey, in comfortable and safe positions to ease the back, leg and hip discomfort of pregnancy. Book on WhatsApp.",
       paragraphs: [
         "A prenatal massage is given lying on your side or reclined with pillows, never face down, so you are comfortable and safe. The pressure is gentle and focuses on the back, hips, legs and feet.",
-        "Having it at home saves a trip and lets you rest afterwards. Before booking, check with your doctor and tell us how many weeks along you are and any special instructions.",
+        "Having it at home saves a trip and lets you rest afterwards. Before booking, check with your doctor. Tell us on WhatsApp or in person how many weeks along you are and any special instructions.",
       ],
       idealFor: [
         "Back, hip or leg discomfort during pregnancy",
